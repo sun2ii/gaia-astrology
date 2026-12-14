@@ -100,11 +100,38 @@ export const COMMON_TIME_ZONES = [
   "Asia/Dubai",
   "Asia/Kolkata",
   "Asia/Jakarta",
+  "Asia/Manila",
   "Asia/Shanghai",
   "Asia/Tokyo",
   "Australia/Sydney",
   "UTC",
 ] as const;
+
+/** Approximate coordinates for each common time zone's representative city. */
+export const TIME_ZONE_COORDS: Record<string, { latitude: number; longitude: number; label: string }> = {
+  "America/Los_Angeles": { latitude: 34.05, longitude: -118.24, label: "Los Angeles, CA" },
+  "America/Denver": { latitude: 39.74, longitude: -104.99, label: "Denver, CO" },
+  "America/Phoenix": { latitude: 33.45, longitude: -112.07, label: "Phoenix, AZ" },
+  "America/Chicago": { latitude: 41.88, longitude: -87.63, label: "Chicago, IL" },
+  "America/New_York": { latitude: 40.71, longitude: -74.01, label: "New York, NY" },
+  "America/Anchorage": { latitude: 61.22, longitude: -149.90, label: "Anchorage, AK" },
+  "Pacific/Honolulu": { latitude: 21.31, longitude: -157.86, label: "Honolulu, HI" },
+  "America/Mexico_City": { latitude: 19.43, longitude: -99.13, label: "Mexico City" },
+  "America/Sao_Paulo": { latitude: -23.55, longitude: -46.63, label: "São Paulo" },
+  "Europe/London": { latitude: 51.51, longitude: -0.13, label: "London" },
+  "Europe/Paris": { latitude: 48.86, longitude: 2.35, label: "Paris" },
+  "Europe/Berlin": { latitude: 52.52, longitude: 13.41, label: "Berlin" },
+  "Europe/Moscow": { latitude: 55.76, longitude: 37.62, label: "Moscow" },
+  "Africa/Johannesburg": { latitude: -26.20, longitude: 28.04, label: "Johannesburg" },
+  "Asia/Dubai": { latitude: 25.20, longitude: 55.27, label: "Dubai" },
+  "Asia/Kolkata": { latitude: 22.57, longitude: 88.36, label: "Kolkata" },
+  "Asia/Jakarta": { latitude: -6.21, longitude: 106.85, label: "Jakarta" },
+  "Asia/Manila": { latitude: 14.60, longitude: 120.98, label: "Manila" },
+  "Asia/Shanghai": { latitude: 31.23, longitude: 121.47, label: "Shanghai" },
+  "Asia/Tokyo": { latitude: 35.68, longitude: 139.69, label: "Tokyo" },
+  "Australia/Sydney": { latitude: -33.87, longitude: 151.21, label: "Sydney" },
+  "UTC": { latitude: 0, longitude: 0, label: "UTC" },
+};
 
 /** Offset of `zone` from UTC at `utcMs`, in minutes (east positive). */
 export function timeZoneOffsetMinutes(utcMs: number, zone: string): number {

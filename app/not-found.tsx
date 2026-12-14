@@ -9,7 +9,7 @@ export default function NotFound() {
       <h1>Nothing at this address</h1>
       <p>That page isn&rsquo;t in the catalogue.</p>
       <p>
-        <Link href="/">Back to the sky</Link> · <Link href="/learn">Learn</Link>
+        <Link href="/">Home</Link> · <Link href="/sky">Live sky</Link> · <Link href="/learn">Learn</Link>
       </p>
     </main>
   );

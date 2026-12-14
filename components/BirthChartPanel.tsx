@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Term } from "@/components/Term";
 import { BODY_INFO, type SolarSystemBodyId } from "@/lib/astronomy/solarSystem";
 import type { Observer } from "@/lib/astronomy/types";
@@ -21,46 +21,17 @@ import { findTransits, getNatalChart, type BirthData, type NatalChart, type Tran
 import type { AstrologyState } from "@/lib/astrology/types";
 import { ZODIAC_SYMBOLS } from "@/lib/astrology/types";
 import { formatZodiacPosition } from "@/lib/astrology/zodiac";
-import { COMMON_TIME_ZONES, localTimeZoneName, zonedLocalToUtc } from "@/lib/time";
+import { COMMON_TIME_ZONES, TIME_ZONE_COORDS } from "@/lib/time";
 
-/** What the form holds. Saved in the browser only (localStorage), never sent anywhere. */
-export type BirthForm = {
-  date: string; // YYYY-MM-DD
-  time: string; // HH:MM
-  timeKnown: boolean;
-  timeZone: string;
-  latitude: string;
-  longitude: string;
-  placeLabel: string;
-};
+import type { BirthForm } from "@/lib/profiles/types";
+import { birthDataFromForm, emptyBirthForm } from "@/lib/profiles/form";
+import type { BirthProfile } from "@/lib/profiles/types";
 
-const STORAGE_KEY = "gaia.birth.v1";
+/* Form helpers moved to lib/profiles; re-exported for existing importers. */
+export type { BirthForm };
+export { birthDataFromForm, emptyBirthForm };
+
 const LEVEL_KEY = "gaia.birth.level.v1";
-
-export function loadBirthForm(): BirthForm | null {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as BirthForm) : null;
-  } catch {
-    return null;
-  }
-}
-
-function saveBirthForm(form: BirthForm) {
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(form));
-  } catch {
-    /* storage unavailable: the chart still works for this session */
-  }
-}
-
-function clearBirthForm() {
-  try {
-    window.localStorage.removeItem(STORAGE_KEY);
-  } catch {
-    /* ignore */
-  }
-}
 
 function loadLevel(): Level {
   try {
@@ -77,31 +48,6 @@ function saveLevel(level: Level) {
   } catch {
     /* ignore */
   }
-}
-
-export function emptyBirthForm(observer: Observer): BirthForm {
-  return {
-    date: "",
-    time: "12:00",
-    timeKnown: true,
-    timeZone: localTimeZoneName(),
-    latitude: String(observer.latitude),
-    longitude: String(observer.longitude),
-    placeLabel: "",
-  };
-}
-
-/** Turns the form into BirthData, or null if incomplete/invalid. */
-export function birthDataFromForm(form: BirthForm): BirthData | null {
-  const [y, m, d] = form.date.split("-").map(Number);
-  const [h, min] = (form.timeKnown ? form.time : "12:00").split(":").map(Number);
-  if ([y, m, d, h, min].some((n) => !Number.isFinite(n))) return null;
-  const instant = zonedLocalToUtc({ year: y, month: m, day: d, hour: h, minute: min }, form.timeZone);
-  const latitude = Number(form.latitude);
-  const longitude = Number(form.longitude);
-  if (!instant || !Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
-  if (latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) return null;
-  return { instant, location: { latitude, longitude }, timeKnown: form.timeKnown, placeLabel: form.placeLabel || undefined };
 }
 
 /**
@@ -135,15 +81,24 @@ export function headlineTransit(transits: Transit[]): Transit | null {
 }
 
 type Props = {
+  /** The form being edited (unsaved edits live here). */
   form: BirthForm;
   onChange: (form: BirthForm) => void;
+  /** Persist the form to the active profile (or create one). */
+  onSave: (form: BirthForm) => void;
+  /** Delete the active profile. */
+  onClear: () => void;
+  /** Everyone saved, for the "whose chart" switcher. */
+  profiles: BirthProfile[];
+  activeId: string | null;
+  onSelectProfile: (id: string) => void;
   /** Today's sky, for transits. */
   now: AstrologyState;
   currentObserver: Observer;
   onClose: () => void;
 };
 
-export function BirthChartPanel({ form, onChange, now, currentObserver, onClose }: Props) {
+export function BirthChartPanel({ form, onChange, onSave, onClear, profiles, activeId, onSelectProfile, now, currentObserver, onClose }: Props) {
   const [editing, setEditing] = useState(!form.date);
   const [level, setLevelState] = useState<Level>(() => loadLevel());
   const setLevel = (l: Level) => {
@@ -155,23 +110,46 @@ export function BirthChartPanel({ form, onChange, now, currentObserver, onClose 
   const transits = chart ? findTransits(now, chart) : [];
   const [open, setOpen] = useState<string | null>(null);
   const toggle = (key: string) => setOpen((o) => (o === key ? null : key));
-
-  const update = (patch: Partial<BirthForm>) => onChange({ ...form, ...patch });
-  const zones = COMMON_TIME_ZONES.includes(form.timeZone as (typeof COMMON_TIME_ZONES)[number])
-    ? COMMON_TIME_ZONES
-    : [form.timeZone, ...COMMON_TIME_ZONES];
+  const active = profiles.find((p) => p.id === activeId);
+  const title = !active || active.label === "Me" ? "YOUR BIRTH CHART" : `BIRTH CHART · ${active.label.toUpperCase()}`;
 
   return (
     <div className="drawer-panel birth">
       <div className="detail-header">
-        <h2>YOUR BIRTH CHART</h2>
+        <h2>{title}</h2>
         <button type="button" onClick={onClose} aria-label="Close">
           ×
         </button>
       </div>
 
+      {profiles.length > 1 ? (
+        <div className="profile-chips" role="radiogroup" aria-label="Whose chart">
+          {profiles.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              role="radio"
+              aria-checked={p.id === activeId}
+              className={`toggle${p.id === activeId ? " active" : ""}`}
+              onClick={() => onSelectProfile(p.id)}
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+
       {editing || !chart ? (
-        <BirthForm form={form} update={update} zones={zones} currentObserver={currentObserver} onChange={onChange} onSaved={() => setEditing(false)} />
+        <BirthFormEditor
+          form={form}
+          onChange={onChange}
+          currentObserver={currentObserver}
+          onSubmit={(f) => {
+            onSave(f);
+            setEditing(false);
+          }}
+          onClear={form.date ? onClear : undefined}
+        />
       ) : (
         <ChartView
           form={form}
@@ -193,36 +171,47 @@ export function BirthChartPanel({ form, onChange, now, currentObserver, onClose 
  * Form
  * ------------------------------------------------------------------------- */
 
-function BirthForm({
+/**
+ * The birth-data form. Shared by the birth chart panel and the synastry
+ * "add a person" flow; it never touches storage itself.
+ */
+export function BirthFormEditor({
   form,
-  update,
-  zones,
-  currentObserver,
   onChange,
-  onSaved,
+  currentObserver,
+  onSubmit,
+  onClear,
+  submitLabel = "Show my chart",
+  clearLabel = "Clear",
+  intro,
 }: {
   form: BirthForm;
-  update: (patch: Partial<BirthForm>) => void;
-  zones: readonly string[];
-  currentObserver: Observer;
   onChange: (form: BirthForm) => void;
-  onSaved: () => void;
+  currentObserver: Observer;
+  onSubmit: (form: BirthForm) => void;
+  onClear?: () => void;
+  submitLabel?: string;
+  clearLabel?: string;
+  intro?: ReactNode;
 }) {
+  const update = (patch: Partial<BirthForm>) => onChange({ ...form, ...patch });
+  const zones = COMMON_TIME_ZONES.includes(form.timeZone as (typeof COMMON_TIME_ZONES)[number])
+    ? COMMON_TIME_ZONES
+    : [form.timeZone, ...COMMON_TIME_ZONES];
   return (
     <form
       className="controls"
       onSubmit={(e) => {
         e.preventDefault();
-        if (birthDataFromForm(form)) {
-          saveBirthForm(form);
-          onSaved();
-        }
+        if (birthDataFromForm(form)) onSubmit(form);
       }}
     >
-      <p className="detail-note">
-        A birth chart is simply the sky at the moment and place you were born. Your <Term k="sun sign" /> needs only the date;
-        your <Term k="rising sign" /> needs the time and place too. This stays in your browser and is never sent anywhere.
-      </p>
+      {intro ?? (
+        <p className="detail-note">
+          A birth chart is simply the sky at the moment and place you were born. Your <Term k="sun sign" /> needs only the date;
+          your <Term k="rising sign" /> needs the time and place too. This stays in your browser and is never sent anywhere.
+        </p>
+      )}
       <div className="controls-row">
         <label>
           <span>Birth date</span>
@@ -240,7 +229,23 @@ function BirthForm({
       <div className="controls-row">
         <label>
           <span>Time zone of birth place</span>
-          <select value={form.timeZone} onChange={(e) => update({ timeZone: e.target.value })}>
+          <select
+            value={form.timeZone}
+            onChange={(e) => {
+              const tz = e.target.value;
+              const coords = TIME_ZONE_COORDS[tz];
+              if (coords) {
+                update({
+                  timeZone: tz,
+                  latitude: String(coords.latitude),
+                  longitude: String(coords.longitude),
+                  placeLabel: coords.label,
+                });
+              } else {
+                update({ timeZone: tz });
+              }
+            }}
+          >
             {zones.map((z) => (
               <option key={z} value={z}>
                 {z}
@@ -278,18 +283,11 @@ function BirthForm({
       </div>
       <div className="controls-row">
         <button type="submit" className="toggle active" disabled={!birthDataFromForm(form)}>
-          Show my chart
+          {submitLabel}
         </button>
-        {form.date ? (
-          <button
-            type="button"
-            className="toggle"
-            onClick={() => {
-              clearBirthForm();
-              onChange(emptyBirthForm(currentObserver));
-            }}
-          >
-            Clear
+        {onClear ? (
+          <button type="button" className="toggle" onClick={onClear}>
+            {clearLabel}
           </button>
         ) : null}
       </div>

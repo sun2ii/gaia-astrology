@@ -7,7 +7,7 @@ import { PLAY_SPEEDS } from "@/lib/time";
 import { type Mat3, isIdentity, northHeadingDeg } from "@/lib/chart/view";
 import { VIEW_MODES, type ViewMode } from "@/lib/chart/presets";
 
-export type ToolbarDrawer = "stars" | "astrology" | "birth" | "upcoming" | "observer" | "about";
+export type ToolbarDrawer = "stars" | "astrology" | "birth" | "synastry" | "astrocartography" | "upcoming" | "observer" | "about";
 
 type Props = {
   layers: ChartLayers;
@@ -81,14 +81,23 @@ export function Toolbar({
   }, [menu]);
 
   const panelOpen = (which: ToolbarDrawer) => drawer === which;
-  const anyPanel = (["stars", "astrology", "birth", "upcoming", "observer", "about"] as const).some(panelOpen);
+  const anyPanel = (["stars", "astrology", "birth", "synastry", "astrocartography", "upcoming", "observer", "about"] as const).some(panelOpen);
 
   return (
     <nav className="rail" aria-label="Toolbar" ref={root}>
-      {/* Top group: Layers, Now, Viewpoint */}
+      {/* Top group: Layers, Birth Chart, Synastry, Astrocartography, Now, Viewpoint */}
       <div className="rail-group">
         <Key label="Layers" active={menu === "layers"} expanded={menu === "layers"} onClick={() => toggleMenu("layers")}>
           <Icon.layers />
+        </Key>
+        <Key label="Your birth chart" active={panelOpen("birth")} onClick={() => onToggleDrawer("birth")}>
+          <Icon.chart />
+        </Key>
+        <Key label="Synastry: compare two charts" active={panelOpen("synastry")} onClick={() => onToggleDrawer("synastry")}>
+          <Icon.synastry />
+        </Key>
+        <Key label="Astrocartography: your planets on the map" active={panelOpen("astrocartography")} onClick={() => onToggleDrawer("astrocartography")}>
+          <Icon.globe />
         </Key>
         {menu === "layers" ? (
           <Flyout title="Show on the chart">
@@ -280,5 +289,7 @@ const Icon = {
   play: () => svg(<path d="M7 4.5v11l9-5.5-9-5.5Z" fill="currentColor" stroke="none" />),
   pause: () => svg(<><rect x="5" y="4.5" width="3.5" height="11" rx=".8" fill="currentColor" stroke="none" /><rect x="11.5" y="4.5" width="3.5" height="11" rx=".8" fill="currentColor" stroke="none" /></>),
   north: () => svg(<><path d="m10 2.5 3.2 8.2L10 9.2l-3.2 1.5L10 2.5Z" fill="currentColor" stroke="none" /><path d="m10 17.5-3.2-6.8L10 12.2l3.2-1.5-3.2 6.8Z" /></>),
+  synastry: () => svg(<><circle cx="7.5" cy="10" r="4.8" /><circle cx="12.5" cy="10" r="4.8" /></>),
+  globe: () => svg(<><circle cx="10" cy="10" r="7" /><path d="M3 10h14" /><path d="M10 3c2.2 2 3 4.4 3 7s-.8 5-3 7c-2.2-2-3-4.4-3-7s.8-5 3-7Z" /><path d="M4.5 5.5 15.5 14.5" strokeDasharray="1.6 1.6" /></>),
   now: () => svg(<><circle cx="10" cy="10" r="7" /><path d="M10 6v4.3l2.8 1.7" /></>),
 };

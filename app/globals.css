@@ -288,7 +288,7 @@ a.toggle {
   right: 0;
   bottom: var(--toolbar-h);
   width: min(34rem, 100vw);
-  z-index: 2;
+  z-index: 45;
   overflow-y: auto;
   padding: 1rem;
   background: rgba(7, 9, 15, 0.92);
@@ -1572,4 +1572,429 @@ a.toggle {
 .zodiac-chip.active {
   border-color: var(--accent);
   color: var(--accent);
+}
+
+/* ---------- Profiles, synastry, astrocartography ---------- */
+
+.profile-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0.75rem 0 0.25rem;
+}
+
+.pick-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 1rem 0 0.75rem;
+}
+
+.pick-column {
+  display: grid;
+  gap: 0.25rem;
+  align-content: start;
+  margin: 0;
+  padding: 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-raised);
+  min-width: 0;
+}
+
+.pick-column legend {
+  padding: 0 0.35rem;
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.pick-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  font: inherit;
+  color: var(--text);
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 0.35rem 0.5rem;
+  cursor: pointer;
+  text-align: left;
+}
+
+.pick-row small {
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.pick-row:hover:not(:disabled) {
+  border-color: var(--border);
+  background: var(--selected);
+}
+
+.pick-row.lit {
+  border-color: var(--accent);
+  background: var(--selected);
+  color: var(--accent);
+}
+
+.pick-row:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.add-person {
+  margin-top: 0.5rem;
+  padding: 0.75rem;
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+}
+
+.add-person h3 {
+  margin-top: 0 !important;
+}
+
+.add-person .controls:first-of-type {
+  margin-top: 0.25rem;
+}
+
+.toggle:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.theme-list {
+  display: grid;
+  gap: 0.4rem;
+  margin-top: 0.5rem;
+}
+
+.theme-card {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-raised);
+}
+
+.theme-card.empty .theme-head {
+  opacity: 0.6;
+}
+
+.theme-head {
+  display: grid;
+  grid-template-columns: 2.4rem 1fr auto;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  font: inherit;
+  color: var(--text);
+  background: none;
+  border: none;
+  padding: 0.6rem 0.75rem;
+  cursor: pointer;
+  text-align: left;
+}
+
+.theme-icon {
+  font-size: 1.15rem;
+  color: var(--accent);
+  text-align: center;
+}
+
+.theme-title {
+  font-weight: 600;
+}
+
+.theme-count {
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.theme-card.open {
+  border-color: var(--accent);
+}
+
+.theme-body {
+  padding: 0 0.75rem 0.75rem;
+  font-size: 0.92rem;
+}
+
+.theme-body p {
+  margin: 0 0 0.5rem;
+}
+
+.birth h3 .link-button {
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+}
+
+/* Astrocartography gets a wider drawer: the map needs room. */
+.drawer.drawer-astrocartography {
+  width: min(60rem, 100vw);
+}
+
+.acg-map {
+  margin: 0.75rem 0 0.5rem;
+  width: 100%;
+  aspect-ratio: 2 / 1;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  background: #070b16;
+}
+
+.acg-map svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.acg-ocean {
+  fill: #0a1020;
+}
+
+/* Base layers never take a tap: lines and markers above them do. */
+.acg-ocean,
+.acg-land,
+.acg-graticule,
+.acg-marker {
+  pointer-events: none;
+}
+
+.acg-land {
+  fill: #1b2436;
+  stroke: #33415c;
+  stroke-width: 0.3;
+  vector-effect: non-scaling-stroke;
+}
+
+.acg-graticule line {
+  stroke: #1c263a;
+  stroke-width: 0.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.acg-graticule line.equator {
+  stroke: #2a3754;
+}
+
+.acg-line {
+  cursor: pointer;
+  outline: none;
+}
+
+.acg-line polyline {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+
+.acg-line .acg-stroke {
+  stroke: currentColor;
+  stroke-width: 1.6;
+}
+
+.acg-line .acg-hit {
+  stroke: transparent;
+  stroke-width: 12;
+}
+
+.acg-line:hover .acg-stroke,
+.acg-line:focus-visible .acg-stroke,
+.acg-line.selected .acg-stroke {
+  stroke-width: 3;
+}
+
+.acg-line.dim {
+  opacity: 0.22;
+}
+
+.acg-label {
+  fill: currentColor;
+  font-size: 4.2px;
+  font-weight: 600;
+  text-anchor: middle;
+  dominant-baseline: middle;
+  paint-order: stroke;
+  stroke: #070b16;
+  stroke-width: 0.8px;
+  pointer-events: none;
+}
+
+.acg-label-angle {
+  font-size: 2.6px;
+}
+
+.acg-marker circle {
+  fill: #fff;
+  stroke: #070b16;
+  stroke-width: 0.6;
+}
+
+.acg-marker.city circle {
+  fill: var(--accent);
+}
+
+.acg-marker text {
+  fill: #fff;
+  font-size: 3.4px;
+  paint-order: stroke;
+  stroke: #070b16;
+  stroke-width: 0.8px;
+}
+
+.acg-sheet {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin: 0.5rem 0;
+  padding: 0.75rem 0.9rem;
+  background: var(--bg-raised);
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.45);
+  font-size: 0.92rem;
+}
+
+.acg-sheet p {
+  margin: 0.35rem 0 0;
+}
+
+.acg-sheet-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+
+.acg-sheet-head .link-button {
+  text-decoration: none;
+  font-size: 1.3rem;
+  line-height: 1;
+  color: var(--muted);
+}
+
+.acg-hint {
+  margin: 0.25rem 0 0.75rem;
+  font-size: 0.85rem;
+}
+
+.acg-legend {
+  margin: 0.5rem 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-raised);
+}
+
+.acg-legend summary {
+  cursor: pointer;
+  font-size: 0.75rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.acg-legend-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+  gap: 0.3rem;
+  margin-top: 0.6rem;
+}
+
+.acg-legend-grid.angles {
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+}
+
+.acg-legend-row {
+  margin-top: 0.35rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.acg-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font: inherit;
+  font-size: 0.82rem;
+  color: var(--muted);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.3rem 0.5rem;
+  cursor: pointer;
+  text-align: left;
+}
+
+.acg-chip.on {
+  color: var(--text);
+  border-color: var(--accent);
+}
+
+.acg-swatch {
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  background: var(--chip);
+  opacity: 0.35;
+  flex: none;
+}
+
+.acg-chip.on .acg-swatch {
+  opacity: 1;
+}
+
+.acg-city .controls {
+  margin-top: 0.75rem;
+}
+
+.acg-results {
+  margin-bottom: 0.5rem;
+}
+
+.acg-near-note {
+  margin: 0.1rem 0 0.4rem 0.5rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+@media (max-width: 768px) {
+  .pick-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .acg-map {
+    /* full width of the drawer; keep the 2:1 shape and let the drawer scroll */
+    margin-left: -0.25rem;
+    margin-right: -0.25rem;
+    width: calc(100% + 0.5rem);
+  }
+
+  .acg-legend:not([open]) .acg-legend-grid {
+    display: none;
+  }
+}
+
+/* Anything that responds to a click shows the hand cursor. */
+a[href],
+button:not(:disabled),
+summary,
+select,
+label[for],
+input[type="checkbox"],
+input[type="radio"],
+input[type="range"],
+[role="button"],
+[role="tab"],
+[role="option"],
+[role="menuitem"],
+[onclick],
+[title]:not(svg *):not(abbr),
+.clickable,
+.hoverable {
+  cursor: pointer;
 }

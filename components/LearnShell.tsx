@@ -5,7 +5,7 @@ export function LearnShell({ children, crumbs }: { children: React.ReactNode; cr
   return (
     <div className="learn">
       <nav className="learn-nav">
-        <Link href="/">← Sky</Link>
+        <Link href="/sky">← Sky</Link>
         <Link href="/learn">Learn</Link>
         {crumbs?.map((c, i) =>
           c.href ? (

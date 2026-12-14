@@ -2,7 +2,20 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { AstrologyPanel } from "@/components/AstrologyPanel";
-import { BirthChartPanel, birthDataFromForm, emptyBirthForm, loadBirthForm, type BirthForm } from "@/components/BirthChartPanel";
+import { AstrocartographyPanel } from "@/components/AstrocartographyPanel";
+import { BirthChartPanel } from "@/components/BirthChartPanel";
+import { SynastryPanel } from "@/components/synastry/SynastryPanel";
+import { birthDataFromForm, emptyBirthForm } from "@/lib/profiles/form";
+import {
+  activeProfile,
+  addProfile,
+  deleteProfile,
+  loadProfiles,
+  saveProfiles,
+  setActiveProfile,
+  updateProfile,
+} from "@/lib/profiles/storage";
+import type { BirthForm, BirthProfilesV2 } from "@/lib/profiles/types";
 import { UpcomingPanel } from "@/components/UpcomingPanel";
 import { computeZodiacSky } from "@/lib/astrology/zodiacSky";
 import { getNatalChart } from "@/lib/astrology/natal";
@@ -68,7 +81,7 @@ const CONSTELLATION_COLORS = assignConstellationColors(CONSTELLATIONS_WITH_FIGUR
 const PLAY_TICK_MS = 200;
 
 /** Which drawer is open on the side. "detail" opens automatically on selection. */
-type Drawer = "detail" | "stars" | "astrology" | "birth" | "upcoming" | "observer" | "about" | null;
+type Drawer = "detail" | "stars" | "astrology" | "birth" | "synastry" | "astrocartography" | "upcoming" | "observer" | "about" | null;
 
 /**
  * Single-page layout: the chart fills the screen, a toolbar sits at the
@@ -87,7 +100,35 @@ export function NightSky() {
   const [bandTurn, setBandTurn] = useState(0); // locked modes: how far the user has slid along the band (radians)
   const [zodiacLongitude, setZodiacLongitude] = useState<number | undefined>(undefined); // zodiac view: centre of the band
   const [drawer, setDrawer] = useState<Drawer>(null);
-  const [birthForm, setBirthForm] = useState<BirthForm>(() => loadBirthForm() ?? emptyBirthForm(DEFAULT_OBSERVER));
+  // Saved people (localStorage, migrated from the single v1 form) and the birth panel's unsaved edits.
+  const [profiles, setProfilesState] = useState<BirthProfilesV2>(() => loadProfiles());
+  const active = activeProfile(profiles);
+  const [birthDraft, setBirthDraft] = useState<BirthForm>(() => active?.form ?? emptyBirthForm(DEFAULT_OBSERVER));
+  const observerOrDefault = () => parseObserver(settings) ?? DEFAULT_OBSERVER;
+  const commitProfiles = (next: BirthProfilesV2) => {
+    setProfilesState(next);
+    saveProfiles(next);
+  };
+  const saveBirth = (form: BirthForm) => {
+    if (active) commitProfiles(updateProfile(profiles, active.id, { form }));
+    else commitProfiles(addProfile(profiles, "Me", form).state);
+  };
+  const clearBirth = () => {
+    const next = active ? deleteProfile(profiles, active.id) : profiles;
+    commitProfiles(next);
+    setBirthDraft(activeProfile(next)?.form ?? emptyBirthForm(observerOrDefault()));
+  };
+  const selectProfile = (id: string) => {
+    const next = setActiveProfile(profiles, id);
+    commitProfiles(next);
+    setBirthDraft(activeProfile(next)?.form ?? emptyBirthForm(observerOrDefault()));
+  };
+  const addPerson = (label: string, form: BirthForm): string => {
+    const { state, profile } = addProfile(profiles, label, form);
+    commitProfiles(state);
+    if (!active) setBirthDraft(form);
+    return profile.id;
+  };
   const timeZoneName = localTimeZoneName();
 
   const select = (next: ChartSelection) => {
@@ -173,8 +214,8 @@ export function NightSky() {
   const selectedBody = selection?.kind === "body" && sky ? sky.bodies.find((b) => b.id === selection.id) : undefined;
   const selectedPlacement = selectedBody && sky ? sky.astrology.planets.find((p) => p.body === selectedBody.id) : undefined;
 
-  // Birth chart (if entered) for the upcoming-events scan. Key changes remount the panel and re-scan.
-  const birthData = birthDataFromForm(birthForm);
+  // Saved birth chart (if any) for the upcoming-events scan. Key changes remount the panel and re-scan.
+  const birthData = active ? birthDataFromForm(active.form) : null;
   const natalChart = birthData ? getNatalChart(birthData) : null;
   const upcomingKey = `${new Date(settings.timeMs).toDateString()}|${birthData?.instant.getTime() ?? "none"}|${birthData?.location.latitude ?? ""}`;
 
@@ -267,10 +308,32 @@ export function NightSky() {
             </div>
           ) : drawer === "birth" && observer ? (
             <BirthChartPanel
-              form={birthForm}
-              onChange={setBirthForm}
+              key={profiles.activeId ?? "new"}
+              form={birthDraft}
+              onChange={setBirthDraft}
+              onSave={saveBirth}
+              onClear={clearBirth}
+              profiles={profiles.profiles}
+              activeId={profiles.activeId}
+              onSelectProfile={selectProfile}
               now={sky.astrology}
               currentObserver={observer}
+              onClose={() => setDrawer(null)}
+            />
+          ) : drawer === "synastry" && observer ? (
+            <SynastryPanel
+              profiles={profiles.profiles}
+              activeId={profiles.activeId}
+              onAddProfile={addPerson}
+              currentObserver={observer}
+              onClose={() => setDrawer(null)}
+            />
+          ) : drawer === "astrocartography" ? (
+            <AstrocartographyPanel
+              key={profiles.activeId ?? "none"}
+              profiles={profiles.profiles}
+              activeId={profiles.activeId}
+              onOpenBirth={() => setDrawer("birth")}
               onClose={() => setDrawer(null)}
             />
           ) : drawer === "upcoming" ? (

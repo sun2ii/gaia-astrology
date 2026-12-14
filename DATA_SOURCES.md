@@ -235,6 +235,15 @@ adaptation, and whatever buildings or hills block your horizon. Atmospheric
 refraction (which lifts objects near the horizon by up to ~0.5°) is also
 deliberately not applied in V1.
 
+## Cities (astrocartography)
+
+`data/cities.json` is a hand-compiled list of 466 world cities (capitals and
+major population or travel centres) with coordinates rounded to 0.01°. It is
+for the astrocartography city search only. Positions are approximate (good to
+a few km), which is far below the scale that matters there: lines are read as
+"near" within hundreds of kilometres, and line distances are computed to about
+30 km.
+
 ## Licensing / attribution
 
 - Hipparcos, BSC5 and VI/42 are distributed by CDS/VizieR; cite the original

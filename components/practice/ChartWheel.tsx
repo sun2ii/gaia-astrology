@@ -1,0 +1,250 @@
+"use client";
+
+import { HOUSE_ICON } from "./HouseIcon";
+import { BODY_INFO, type SolarSystemBodyId } from "@/lib/astronomy/solarSystem";
+import { SIGN_MEANING } from "@/lib/astrology/interpretations";
+import type { AspectName } from "@/lib/astrology/types";
+import { ZODIAC_SIGNS, type ZodiacSign } from "@/lib/astrology/types";
+import { SIGN_GLYPH } from "@/lib/practice/glyphs";
+import type { Highlight } from "@/lib/practice/reading";
+
+export type WheelBody = { id: SolarSystemBodyId; longitude: number; retrograde?: boolean; sign?: string };
+export type WheelAspect = { a: SolarSystemBodyId; b: SolarSystemBodyId; name: AspectName };
+
+type Props = {
+  bodies: WheelBody[];
+  aspects?: WheelAspect[];
+  /** Ecliptic longitudes of the angles; omitted when the birth time is unknown. */
+  ascendant?: number;
+  midheaven?: number;
+  /** Whole-sign house cusps (start longitude of each house's sign), house 1 first. */
+  houseCusps?: number[];
+  highlight?: Highlight;
+  onSelectBody?: (id: SolarSystemBodyId) => void;
+  /** Called with a body while the pointer (or keyboard focus) is on it, and with null when it leaves. */
+  onHoverBody?: (id: SolarSystemBodyId | null) => void;
+  selected?: SolarSystemBodyId | null;
+  /** One sign to pick out on the outer ring; the others dim. */
+  focusSign?: ZodiacSign | null;
+  onHoverSign?: (sign: ZodiacSign | null) => void;
+  onHoverHouse?: (house: number | null) => void;
+  /** Draw each house as its area-of-life icon instead of its number. */
+  houseIcons?: boolean;
+  /** Leave the degree numbers off the planets. */
+  hideDegrees?: boolean;
+  /** Draw every planet inside a dashed ring: the mark for "today's sky", as opposed to a birth chart. */
+  ringed?: boolean;
+  label?: string;
+  className?: string;
+};
+
+const R_OUT = 190;
+const R_SIGN = 158;
+const R_HOUSE = 138;
+const R_BODY = 116;
+const R_ASPECT = 92;
+const DEG = Math.PI / 180;
+
+/**
+ * A natal wheel. Orientation follows the tradition: the Ascendant sits on the
+ * left (east), the zodiac runs counter-clockwise. Without an Ascendant, 0° Aries
+ * sits on the left. Pure SVG, so it prints crisply and scales to any size.
+ */
+export function ChartWheel({ bodies, aspects = [], ascendant, midheaven, houseCusps, highlight, onSelectBody, onHoverBody, selected, focusSign, onHoverSign, onHoverHouse, houseIcons, hideDegrees, ringed, label, className }: Props) {
+  const origin = ascendant ?? 0;
+  const angleOf = (lon: number) => (180 + (lon - origin)) * DEG;
+  const xy = (lon: number, r: number): [number, number] => [r * Math.cos(angleOf(lon)), -r * Math.sin(angleOf(lon))];
+
+  const hasHl = Boolean(highlight && ((highlight.bodies?.length ?? 0) + (highlight.angles?.length ?? 0) + (highlight.houses?.length ?? 0) + (highlight.aspects?.length ?? 0)));
+  const litBody = (id: SolarSystemBodyId) => !hasHl || highlight?.bodies?.includes(id) || selected === id;
+  const litAspect = (a: WheelAspect) => !hasHl || highlight?.aspects?.some(([x, y]) => (x === a.a && y === a.b) || (x === a.b && y === a.a));
+  const litHouse = (n: number) => highlight?.houses?.includes(n);
+  const litAngle = (k: "asc" | "mc") => !hasHl || highlight?.angles?.includes(k);
+
+  // Where each glyph is drawn. Planets close together are spread apart so they stay readable,
+  // but a glyph never leaves its own sign: a planet at 29° Aries is drawn inside the Aries slice,
+  // not pushed over the line into Taurus (and so into the wrong house). The tick on the ring
+  // still marks the exact position.
+  const spread = (list: WheelBody[]) => {
+    const out = new Map<SolarSystemBodyId, number>();
+    const norm = (lon: number) => ((lon % 360) + 360) % 360;
+    const bySign = new Map<number, WheelBody[]>();
+    for (const item of list) {
+      const k = Math.floor(norm(item.longitude) / 30);
+      bySign.set(k, [...(bySign.get(k) ?? []), item]);
+    }
+    for (const [k, group] of bySign) {
+      group.sort((x, y) => norm(x.longitude) - norm(y.longitude));
+      const lo = k * 30 + 4;
+      const hi = k * 30 + 26;
+      const gap = group.length > 1 ? Math.min(8, (hi - lo) / (group.length - 1)) : 0;
+      const pos = group.map((item) => Math.min(hi, Math.max(lo, norm(item.longitude))));
+      for (let n = 1; n < pos.length; n++) if (pos[n] - pos[n - 1] < gap) pos[n] = pos[n - 1] + gap;
+      if (pos[pos.length - 1] > hi) {
+        pos[pos.length - 1] = hi;
+        for (let n = pos.length - 2; n >= 0; n--) if (pos[n + 1] - pos[n] < gap) pos[n] = pos[n + 1] - gap;
+      }
+      group.forEach((item, n) => out.set(item.id, pos[n]));
+    }
+    return out;
+  };
+  const display = spread(bodies);
+
+  const bodyLon = new Map(bodies.map((b) => [b.id, b.longitude]));
+
+  return (
+    <svg className={`wheel${hasHl ? " has-highlight" : ""}${focusSign ? " has-sign-focus" : ""}${className ? ` ${className}` : ""}`} viewBox="-200 -200 400 400" role="img" aria-label={label ?? "Birth chart wheel"}>
+      <circle className="wheel-ring" r={R_OUT} />
+      <circle className="wheel-ring" r={R_SIGN} />
+      <circle className="wheel-ring faint" r={R_HOUSE} />
+      <circle className="wheel-ring faint" r={R_ASPECT} />
+
+      {/* Zodiac band: 12 signs */}
+      {ZODIAC_SIGNS.map((s, i) => {
+        const [x1, y1] = xy(i * 30, R_SIGN);
+        const [x2, y2] = xy(i * 30, R_OUT);
+        const [gx, gy] = xy(i * 30 + 15, (R_SIGN + R_OUT) / 2);
+        const el = SIGN_MEANING[s].element;
+        // A band segment tinted by the sign's element: fire, earth, air or water.
+        const band = `M${xy(i * 30, R_SIGN).join(",")} A${R_SIGN},${R_SIGN} 0 0 0 ${xy(i * 30 + 30, R_SIGN).join(",")} L${xy(i * 30 + 30, R_OUT).join(",")} A${R_OUT},${R_OUT} 0 0 1 ${xy(i * 30, R_OUT).join(",")} Z`;
+        return (
+          <g
+            key={s}
+            className={`wheel-sign el-${el}${focusSign === s ? " focus" : ""}${onHoverSign ? " hoverable" : ""}`}
+            onMouseEnter={onHoverSign ? () => onHoverSign(s) : undefined}
+            onMouseLeave={onHoverSign ? () => onHoverSign(null) : undefined}
+          >
+            <path className="wheel-sign-fill" d={band} />
+            <line x1={x1} y1={y1} x2={x2} y2={y2} />
+            <text x={gx} y={gy}>
+              {SIGN_GLYPH[s]}
+              <title>{s}</title>
+            </text>
+          </g>
+        );
+      })}
+
+      {/* Degree ticks every 10° */}
+      {Array.from({ length: 36 }, (_, i) => {
+        const [x1, y1] = xy(i * 10, R_SIGN);
+        const [x2, y2] = xy(i * 10, R_SIGN + 5);
+        return <line key={i} className="wheel-tick" x1={x1} y1={y1} x2={x2} y2={y2} />;
+      })}
+
+      {/* Houses */}
+      {houseCusps?.map((cusp, i) => {
+        const n = i + 1;
+        const [x1, y1] = xy(cusp, R_ASPECT);
+        const [x2, y2] = xy(cusp, R_SIGN);
+        const [tx, ty] = xy(cusp + 15, (R_HOUSE + R_SIGN) / 2);
+        // Every life area gets a band segment; the ones that hold a planet are brighter.
+        const occupied = bodies.some((b) => ((((b.longitude - cusp) % 360) + 360) % 360) < 30);
+        const areaBand = `M${xy(cusp, R_HOUSE).join(",")} A${R_HOUSE},${R_HOUSE} 0 0 0 ${xy(cusp + 30, R_HOUSE).join(",")} L${xy(cusp + 30, R_SIGN).join(",")} A${R_SIGN},${R_SIGN} 0 0 1 ${xy(cusp, R_SIGN).join(",")} Z`;
+        return (
+          <g
+            key={n}
+            className={`wheel-house${litHouse(n) ? " lit" : ""}${occupied ? " occupied" : ""}${onHoverHouse ? " hoverable" : ""}`}
+            onMouseEnter={onHoverHouse ? () => onHoverHouse(n) : undefined}
+            onMouseLeave={onHoverHouse ? () => onHoverHouse(null) : undefined}
+          >
+            <path className="wheel-house-band" d={areaBand} />
+            {litHouse(n) ? (
+              <path
+                className="wheel-house-fill"
+                d={`M${xy(cusp, R_HOUSE).join(",")} A${R_HOUSE},${R_HOUSE} 0 0 0 ${xy(cusp + 30, R_HOUSE).join(",")} L${xy(cusp + 30, R_SIGN).join(",")} A${R_SIGN},${R_SIGN} 0 0 1 ${xy(cusp, R_SIGN).join(",")} Z`}
+              />
+            ) : null}
+            <line x1={x1} y1={y1} x2={x2} y2={y2} />
+            {houseIcons ? (
+              <g className="wheel-house-icon" transform={`translate(${tx - 6.5} ${ty - 6.5}) scale(${13 / 24})`}>
+                <title>{`House ${n}`}</title>
+                <path d={HOUSE_ICON[n]} />
+              </g>
+            ) : (
+              <text x={tx} y={ty}>
+                {n}
+              </text>
+            )}
+          </g>
+        );
+      })}
+
+      {/* Aspects */}
+      {aspects.map((a) => {
+        const la = bodyLon.get(a.a);
+        const lb = bodyLon.get(a.b);
+        if (la === undefined || lb === undefined) return null;
+        const [x1, y1] = xy(la, R_ASPECT);
+        const [x2, y2] = xy(lb, R_ASPECT);
+        const kind = a.name === "trine" || a.name === "sextile" ? "soft" : a.name === "conjunction" ? "conj" : "hard";
+        return <line key={`${a.a}-${a.b}`} className={`wheel-aspect ${kind}${litAspect(a) ? " lit" : ""}`} x1={x1} y1={y1} x2={x2} y2={y2} pathLength={1} />;
+      })}
+
+      {/* Angles */}
+      {ascendant !== undefined ? (
+        <g className={`wheel-angle asc${litAngle("asc") ? " lit" : ""}`}>
+          <line x1={xy(ascendant, R_ASPECT)[0]} y1={xy(ascendant, R_ASPECT)[1]} x2={xy(ascendant, R_OUT + 6)[0]} y2={xy(ascendant, R_OUT + 6)[1]} />
+          <line x1={xy(ascendant + 180, R_ASPECT)[0]} y1={xy(ascendant + 180, R_ASPECT)[1]} x2={xy(ascendant + 180, R_OUT + 6)[0]} y2={xy(ascendant + 180, R_OUT + 6)[1]} />
+          <text x={xy(ascendant, R_OUT + 3)[0] - 4} y={xy(ascendant, R_OUT + 3)[1] - 6} textAnchor="end">
+            ASC
+          </text>
+        </g>
+      ) : null}
+      {midheaven !== undefined ? (
+        <g className={`wheel-angle mc${litAngle("mc") ? " lit" : ""}`}>
+          <line x1={xy(midheaven, R_ASPECT)[0]} y1={xy(midheaven, R_ASPECT)[1]} x2={xy(midheaven, R_OUT + 6)[0]} y2={xy(midheaven, R_OUT + 6)[1]} />
+          <text x={xy(midheaven, R_OUT + 8)[0]} y={xy(midheaven, R_OUT + 8)[1] - 2} textAnchor="middle">
+            MC
+          </text>
+        </g>
+      ) : null}
+
+      {/* Bodies */}
+      {bodies.map((b) => {
+        const shown = display.get(b.id) ?? b.longitude;
+        const [x, y] = xy(shown, R_BODY);
+        const [tx, ty] = xy(b.longitude, R_SIGN);
+        const [ix, iy] = xy(b.longitude, R_SIGN - 7);
+        const deg = Math.floor(b.longitude % 30);
+        return (
+          <g
+            key={b.id}
+            className={`wheel-body ${b.id}${litBody(b.id) ? " lit" : ""}${selected === b.id ? " selected" : ""}${onSelectBody || onHoverBody ? " clickable" : ""}`}
+            onClick={onSelectBody ? () => onSelectBody(b.id) : undefined}
+            role={onSelectBody ? "button" : undefined}
+            tabIndex={onSelectBody || onHoverBody ? 0 : undefined}
+            onMouseEnter={onHoverBody ? () => onHoverBody(b.id) : undefined}
+            onMouseLeave={onHoverBody ? () => onHoverBody(null) : undefined}
+            onFocus={onHoverBody ? () => onHoverBody(b.id) : undefined}
+            onBlur={onHoverBody ? () => onHoverBody(null) : undefined}
+            aria-label={`${BODY_INFO[b.id].name}${b.sign ? ` in ${b.sign}` : ""}`}
+            onKeyDown={
+              onSelectBody
+                ? (e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      onSelectBody(b.id);
+                    }
+                  }
+                : undefined
+            }
+          >
+            <line className="wheel-body-tick" x1={tx} y1={ty} x2={ix} y2={iy} />
+            {selected === b.id ? <circle className="wheel-body-pulse" cx={x} cy={y} r={11} /> : null}
+            <circle className="wheel-body-hit" cx={x} cy={y} r={11} />
+            {ringed ? <circle className="wheel-today-ring" cx={x} cy={y} r={11} /> : null}
+            <text className="wheel-glyph" x={x} y={y}>
+              {BODY_INFO[b.id].symbol}
+            </text>
+            {hideDegrees ? null : (
+              <text className="wheel-deg" x={xy(shown, R_BODY - 17)[0]} y={xy(shown, R_BODY - 17)[1]}>
+                {deg}°{b.retrograde ? "℞" : ""}
+              </text>
+            )}
+            <title>{`${ringed ? "Today's " : ""}${BODY_INFO[b.id].name}${b.sign ? ` in ${b.sign}` : ""}${hideDegrees ? "" : ` ${deg}°`}${b.retrograde && !hideDegrees ? " retrograde" : ""}`}</title>
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
