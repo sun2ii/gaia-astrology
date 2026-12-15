@@ -1,0 +1,8 @@
+import { it } from "vitest";
+import { placesFor } from "@/lib/practice/places";
+it("places", () => {
+  const t0 = Date.now();
+  const r = placesFor(new Date("1991-03-14T10:33:00Z"));
+  console.log("ms", Date.now() - t0, "lines", r.lines.length);
+  for (const t of r.themes) console.log(t.title, "|", t.hits.map((h) => `${h.city.name} ${Math.round(h.km)}km ${h.line.body}-${h.line.angle}`).join(", "));
+});

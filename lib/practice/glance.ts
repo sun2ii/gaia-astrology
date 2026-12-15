@@ -1,0 +1,444 @@
+/**
+ * THE CHART AT A GLANCE — the one page everything else in a report or guide points back to.
+ *
+ *   ten planets ──► each sits in a sign ──► each sign is one of four elements
+ *                                     └──► counting the elements shows what a person runs on
+ *
+ * Every later section names the planet it comes from, in the same symbol and colour, so the
+ * reader can always find it on this page.
+ */
+import type { SolarSystemBodyId } from "@/lib/astronomy/solarSystem";
+import type { NatalChart } from "@/lib/astrology/natal";
+import type { ZodiacSign } from "@/lib/astrology/types";
+import { SIGNS } from "@/lib/learn/signs";
+import { SIGN_MEANING } from "@/lib/astrology/interpretations";
+import { HOUSE_SHORT } from "./sampleStory";
+
+export type Element = "Fire" | "Earth" | "Air" | "Water";
+export const ELEMENTS: Element[] = ["Fire", "Earth", "Air", "Water"];
+
+export const ELEMENT_INFO: Record<
+  Element,
+  { color: string; runsOn: string; short: string }
+> = {
+  Fire: {
+    color: "#ff8a6a",
+    runsOn: "action, courage and enthusiasm",
+    short: "action",
+  },
+  Earth: {
+    color: "#9ad17f",
+    runsOn: "the practical: building, keeping, finishing",
+    short: "the practical",
+  },
+  Air: {
+    color: "#f4f1ea",
+    runsOn: "ideas, words and connection",
+    short: "ideas",
+  },
+  Water: {
+    color: "#6fb8ff",
+    runsOn: "feeling and intuition",
+    short: "feeling",
+  },
+};
+
+/** What each planet stands for, in plain words. */
+export const STANDS_FOR: Record<SolarSystemBodyId, string> = {
+  sun: "who you are at the core",
+  moon: "what you need to feel okay",
+  mercury: "how you think and talk",
+  venus: "how you love, and what you value",
+  mars: "how you go after what you want",
+  jupiter: "where you grow and get lucky",
+  saturn: "where you have to work hardest",
+  uranus: "where you break the rules",
+  neptune: "where you dream and let go",
+  pluto: "where you go deep and transform",
+};
+
+/**
+ * THE PLACEMENT SENTENCE — how any planet in any sign in any house is read.
+ *
+ *   planet = WHAT part of you      (Mars: your drive)
+ *   sign   = HOW it behaves         (Gemini: through ideas, words, several things at once)
+ *   house  = WHERE in life it acts  (2nd: money, what you own, what you're worth)
+ *
+ *   → "Your drive works through ideas, words and several things at once, and it plays out in
+ *      money, what you own and what you feel you're worth."
+ */
+function swapVoice(s: string, voice: "you" | "they") {
+  return voice === "you"
+    ? s
+    : s
+        .replace(/\bYour\b/g, "Their")
+        .replace(/\byou're\b/g, "they're")
+        .replace(/\byou are\b/g, "they are")
+        .replace(/\byour\b/g, "their")
+        .replace(/^You\b/, "They")
+        .replace(/\byou\b/g, "they");
+}
+
+export const PLANET_WHAT: Record<SolarSystemBodyId, string> = {
+  sun: "Your core self shows up",
+  moon: "Your need to feel okay is met",
+  mercury: "Your mind works",
+  venus: "You love, and choose what you value,",
+  mars: "Your drive works",
+  jupiter: "You grow and get lucky",
+  saturn: "Your hardest lessons come",
+  uranus: "You break the rules",
+  neptune: "You dream",
+  pluto: "You transform",
+};
+
+export const SIGN_HOW: Record<ZodiacSign, string> = {
+  Aries: "boldly and first, by jumping straight in",
+  Taurus: "slowly and steadily, by building something solid",
+  Gemini: "through ideas, words and several things at once",
+  Cancer: "protectively, by caring for and looking after",
+  Leo: "warmly and openly, by creating and being seen",
+  Virgo: "carefully, by fixing, improving and being useful",
+  Libra: "through fairness, beauty and partnership",
+  Scorpio: "intensely and all-in, below the surface",
+  Sagittarius: "freely, by exploring, learning and believing",
+  Capricorn: "seriously, by working hard toward a goal",
+  Aquarius: "independently, by doing it differently and for the group",
+  Pisces: "gently, through feeling, imagination and letting go",
+};
+
+/** Where in life each house acts, as the end of the sentence ("…and it plays out ___"). */
+export const HOUSE_WHERE: Record<number, string> = {
+  1: "in how you come across and how you start things",
+  2: "in money, what you own and what you feel you're worth",
+  3: "in how you talk, learn and get around, and with siblings and neighbours",
+  4: "at home, with family and in your private life",
+  5: "in fun, romance, creating and children",
+  6: "in daily work, routines and health",
+  7: "in partnerships: love, business and close one-on-ones",
+  8: "in shared money, intimacy and deep change",
+  9: "in travel, big ideas, beliefs and study",
+  10: "in career, reputation and public life",
+  11: "in friends, groups and hopes for the future",
+  12: "behind the scenes: rest, the inner life and what stays hidden",
+};
+
+export function placementSentence(
+  body: SolarSystemBodyId,
+  sign: ZodiacSign,
+  house: number | null,
+  voice: "you" | "they" = "you",
+): string {
+  const base = `${PLANET_WHAT[body]} ${SIGN_HOW[sign]}`;
+  const out = house
+    ? `${base}, and it plays out ${HOUSE_WHERE[house]}.`
+    : `${base}. (The house needs a birth time.)`;
+  return swapVoice(out, voice);
+}
+
+/** What part of a person each planet is, as a short noun (for joining: "your mind and love life"). */
+export const PLANET_NOUN: Record<SolarSystemBodyId, string> = {
+  sun: "core self",
+  moon: "emotional needs",
+  mercury: "mind",
+  venus: "love life",
+  mars: "drive",
+  jupiter: "luck and growth",
+  saturn: "hardest lessons",
+  uranus: "need for freedom",
+  neptune: "dreams",
+  pluto: "deepest power",
+};
+
+/** The five fast, personal planets: shown first. The slower five are shared by people born close together. */
+export const PERSONAL: SolarSystemBodyId[] = [
+  "sun",
+  "moon",
+  "mercury",
+  "venus",
+  "mars",
+];
+
+const joinAnd = (xs: string[]) =>
+  xs.length < 2
+    ? (xs[0] ?? "")
+    : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`;
+
+export type Weight = {
+  /** "House 12 · Inner life" or "Aries". */
+  label: string;
+  house: number | null;
+  sign: ZodiacSign | null;
+  bodies: SolarSystemBodyId[];
+  sentence: string;
+  points: { label: string; text: string }[];
+};
+
+/**
+ * WHERE LIFE IS WEIGHTED: any house holding two or more planets (or, without a birth time, any sign).
+ * Several planets in one place = several parts of a person pointing at the same area of life.
+ */
+export function weighted(
+  planets: {
+    body: SolarSystemBodyId;
+    sign: ZodiacSign;
+    house: number | null;
+  }[],
+  voice: "you" | "they" = "you",
+): Weight[] {
+  const byHouse = planets.every((p) => p.house !== null);
+  const groups = new Map<string, SolarSystemBodyId[]>();
+  for (const p of planets) {
+    const k = byHouse ? String(p.house) : p.sign;
+    groups.set(k, [...(groups.get(k) ?? []), p.body]);
+  }
+  const out: Weight[] = [];
+  for (const [k, bodies] of groups) {
+    if (bodies.length < 2) continue;
+    const parts = joinAnd(bodies.map((b) => PLANET_NOUN[b]));
+    const many = bodies.length === 2 ? "both" : "all";
+    if (byHouse) {
+      const h = Number(k);
+      const area = HOUSE_WHERE[h].replace(/^(in|at) /, "");
+      out.push({
+        label: `House ${h} · ${HOUSE_SHORT[h]}`,
+        house: h,
+        sign: null,
+        bodies,
+        sentence: swapVoice(
+          `Your ${parts} ${many} sit here, so ${area} is a big theme in your life.`,
+          voice,
+        ),
+        points: [
+          { label: "Here", text: swapVoice(`your ${parts}`, voice) },
+          { label: "So", text: `${area} is a big theme` },
+        ],
+      });
+    } else {
+      const sign = k as ZodiacSign;
+      out.push({
+        label: sign,
+        house: null,
+        sign,
+        bodies,
+        sentence: swapVoice(
+          `Your ${parts} ${many} work the same way: ${SIGN_HOW[sign]}.`,
+          voice,
+        ),
+        points: [
+          { label: "Here", text: swapVoice(`your ${parts}`, voice) },
+          { label: "Style", text: SIGN_HOW[sign] },
+        ],
+      });
+    }
+  }
+  return out.sort((a, b) => b.bodies.length - a.bodies.length);
+}
+
+export const elementOf = (sign: ZodiacSign): Element => SIGNS[sign].element;
+
+export type GlancePlanet = {
+  body: SolarSystemBodyId;
+  sign: ZodiacSign;
+  element: Element;
+  house: number | null;
+  houseName: string | null;
+  stands: string;
+  /** How the sign makes it behave, in three plain words. */
+  how: string;
+  /** HOW, as a phrase ("through ideas, words and several things at once"). */
+  howLong: string;
+  /** WHERE, as a phrase ("money, what you own and what you feel you're worth"), or null without a birth time. */
+  where: string | null;
+  /** The whole reading: what → how → where in one sentence. */
+  sentence: string;
+};
+export type Glance = {
+  planets: GlancePlanet[];
+  elements: { element: Element; count: number; bodies: SolarSystemBodyId[] }[];
+  /** Strongest element(s) and lightest, in one plain sentence. */
+  summary: string;
+  /** The same read as short labelled bullets, for the screen. */
+  elementPoints: Point[];
+  rising: { sign: ZodiacSign; element: Element } | null;
+  moonNote: string | null;
+  /** Houses (or signs) holding two or more planets. */
+  weights: Weight[];
+  /** The twelve houses of THIS chart: the sign on each and the planets in it (null without a birth time). */
+  houses:
+    | {
+        n: number;
+        name: string;
+        sign: ZodiacSign;
+        bodies: SolarSystemBodyId[];
+      }[]
+    | null;
+  /** How many of the 12 houses hold at least one planet, and which. */
+  occupied: number[] | null;
+  /** One plain sentence about the houses. */
+  houseSummary: string | null;
+  housePoints: Point[] | null;
+};
+
+/** One bullet: a short bold label, then plain text. */
+export type Point = { label: string; text: string };
+
+export function chartGlance(
+  chart: NatalChart,
+  opts: { voice?: "you" | "they"; moonSigns?: [string, string] | null } = {},
+): Glance {
+  const voice = opts.voice ?? "you";
+  const planets: GlancePlanet[] = chart.planets.map((p) => ({
+    body: p.body,
+    sign: p.zodiac.sign,
+    element: elementOf(p.zodiac.sign),
+    house: p.house?.number ?? null,
+    houseName: p.house ? HOUSE_SHORT[p.house.number] : null,
+    stands: swapVoice(STANDS_FOR[p.body], voice),
+    how: SIGN_MEANING[p.zodiac.sign].keywords
+      .split(", ")
+      .slice(0, 3)
+      .join(", "),
+    howLong: SIGN_HOW[p.zodiac.sign],
+    where: p.house
+      ? swapVoice(HOUSE_WHERE[p.house.number].replace(/^(in|at) /, ""), voice)
+      : null,
+    sentence: placementSentence(
+      p.body,
+      p.zodiac.sign,
+      p.house?.number ?? null,
+      voice,
+    ),
+  }));
+  const elements = ELEMENTS.map((element) => {
+    const bodies = planets
+      .filter((p) => p.element === element)
+      .map((p) => p.body);
+    return { element, count: bodies.length, bodies };
+  });
+  const sorted = [...elements].sort((a, b) => b.count - a.count);
+  const max = sorted[0].count;
+  const min = sorted[sorted.length - 1].count;
+  const top = sorted.filter((e) => e.count === max).map((e) => e.element);
+  const low = sorted.filter((e) => e.count === min).map((e) => e.element);
+  const join = (xs: string[]) =>
+    xs.length === 1
+      ? xs[0]
+      : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`;
+  const subject = voice === "you" ? "You run" : "They run";
+  let summary =
+    top.length === 1
+      ? `${subject} mostly on ${ELEMENT_INFO[top[0]].runsOn} (${top[0]}, ${max} planets).`
+      : top.length === 4
+        ? `${subject} on all four elements evenly: a balanced chart.`
+        : `${subject} on ${join(top.map((t) => ELEMENT_INFO[t].short))} in equal measure (${join(top)}, ${max} each).`;
+  if (top.length < 4) {
+    summary +=
+      min === 0
+        ? ` No ${join(low)}: ${join(low.map((l) => ELEMENT_INFO[l].short))} ${low.length > 1 ? "are" : "is"} something ${voice === "you" ? "you have" : "they have"} to borrow from other people.`
+        : ` Lightest in ${join(low)} (${min}): ${join(low.map((l) => ELEMENT_INFO[l].short))} ${low.length > 1 ? "come" : "comes"} less naturally.`;
+  }
+  const asc = chart.angles?.ascendant.sign ?? null;
+  const they = voice === "you" ? "you" : "they";
+  const each = (n: number) => (n > 1 ? " each" : "");
+  const elementPoints: Point[] =
+    top.length === 4
+      ? [{ label: "Balanced", text: `all four elements evenly (${max} each)` }]
+      : [
+          {
+            label: "Strongest",
+            text: `${join(top)} · ${max}${each(top.length)} → ${join(top.map((t) => ELEMENT_INFO[t].runsOn))}`,
+          },
+          min === 0
+            ? {
+                label: "Missing",
+                text: `${join(low)} → ${join(low.map((l) => ELEMENT_INFO[l].short))}: something ${they} borrow from other people`,
+              }
+            : {
+                label: "Lightest",
+                text: `${join(low)} · ${min}${each(low.length)} → ${join(low.map((l) => ELEMENT_INFO[l].short))} ${low.length > 1 ? "come" : "comes"} less naturally`,
+              },
+        ];
+  if (asc)
+    elementPoints.push({
+      label: "Rising",
+      text: `${asc} (${elementOf(asc)}) → how ${they} come across at first · not counted above`,
+    });
+  if (opts.moonSigns)
+    elementPoints.push({
+      label: "Moon",
+      text: `changed sign that day (${opts.moonSigns[0]} or ${opts.moonSigns[1]}) · counted as ${planets.find((p) => p.body === "moon")!.sign}`,
+    });
+  const houses = chart.houses
+    ? chart.houses.map((h) => ({
+        n: h.number,
+        name: HOUSE_SHORT[h.number],
+        sign: h.sign,
+        bodies: planets.filter((p) => p.house === h.number).map((p) => p.body),
+      }))
+    : null;
+  const occupied = houses
+    ? houses.filter((h) => h.bodies.length).map((h) => h.n)
+    : null;
+  let houseSummary: string | null = null;
+  let housePoints: Point[] | null = null;
+  if (houses && occupied) {
+    const busy = houses.filter((h) => h.bodies.length >= 2);
+    housePoints = [
+      { label: "In use", text: `${occupied.length} of 12 houses hold planets` },
+      ...(busy.length
+        ? [
+            {
+              label: busy.length === 1 ? "Key house" : "Key houses",
+              text: `${busy.map((h) => `${h.n} ${h.name}`).join(" · ")} → 2+ planets each, where life pulls hardest`,
+            },
+          ]
+        : []),
+      { label: "Empty", text: "quieter areas, not missing ones" },
+    ];
+    houseSummary = swapVoice(
+      `Your planets sit in ${occupied.length} of the 12 houses.${busy.length ? ` The key ${busy.length === 1 ? "house is" : "houses are"} ${join(busy.map((h) => `${h.n} (${h.name})`))}: two or more planets each.` : ""} Empty houses are quieter areas, not missing ones.`,
+      voice,
+    );
+  }
+  return {
+    planets,
+    elements,
+    houses,
+    occupied,
+    houseSummary,
+    housePoints,
+    elementPoints,
+    weights: weighted(planets, voice),
+    summary,
+    rising: asc ? { sign: asc, element: elementOf(asc) } : null,
+    moonNote: opts.moonSigns
+      ? `The Moon changed sign that day: ${opts.moonSigns[0]} or ${opts.moonSigns[1]}. Counted here as ${planets.find((p) => p.body === "moon")!.sign}.`
+      : null,
+  };
+}
+
+const NAMES: Record<string, SolarSystemBodyId> = {
+  Sun: "sun",
+  Moon: "moon",
+  Mercury: "mercury",
+  Venus: "venus",
+  Mars: "mars",
+  Jupiter: "jupiter",
+  Saturn: "saturn",
+  Uranus: "uranus",
+  Neptune: "neptune",
+  Pluto: "pluto",
+};
+
+/** The planets a piece of text is built from ("Sun in Pisces, Friends house" → ["sun"]), in order, once each. */
+export function planetsIn(text: string): SolarSystemBodyId[] {
+  const out: SolarSystemBodyId[] = [];
+  for (const m of text.matchAll(
+    /\b(Sun|Moon|Mercury|Venus|Mars|Jupiter|Saturn|Uranus|Neptune|Pluto)\b/g,
+  )) {
+    const b = NAMES[m[1]];
+    if (!out.includes(b)) out.push(b);
+  }
+  return out;
+}

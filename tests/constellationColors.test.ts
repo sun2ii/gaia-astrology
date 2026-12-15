@@ -2,17 +2,25 @@ import { describe, expect, it } from "vitest";
 import { CONSTELLATIONS_WITH_FIGURES, STARS } from "@/lib/catalog/stars";
 import {
   CONSTELLATION_PALETTE,
+  ELEMENT_COLORS,
+  ZODIAC_ELEMENT_MAP,
   assignConstellationColors,
   constellationNeighbours,
 } from "@/lib/chart/constellationColors";
+
+// The twelve zodiac constellations deliberately take their element's colour (fire, earth, air, water).
+const isZodiac = (abbr: string) => abbr in ZODIAC_ELEMENT_MAP;
 
 describe("assignConstellationColors", () => {
   const colors = assignConstellationColors(CONSTELLATIONS_WITH_FIGURES, STARS);
   const neighbours = constellationNeighbours(CONSTELLATIONS_WITH_FIGURES, STARS);
 
-  it("gives every constellation a palette colour", () => {
+  it("gives every constellation a palette colour, and each zodiac one its element colour", () => {
     expect(colors.size).toBe(88);
-    for (const c of colors.values()) expect(CONSTELLATION_PALETTE).toContain(c);
+    for (const [abbr, c] of colors) {
+      if (isZodiac(abbr)) expect(c).toBe(ELEMENT_COLORS[ZODIAC_ELEMENT_MAP[abbr]]);
+      else expect(CONSTELLATION_PALETTE).toContain(c);
+    }
   });
 
   it("never gives two neighbouring constellations the same colour", () => {
@@ -37,6 +45,6 @@ describe("assignConstellationColors", () => {
   it("degrades gracefully when the palette is too small", () => {
     const tiny = assignConstellationColors(CONSTELLATIONS_WITH_FIGURES, STARS, ["#111", "#222"]);
     expect(tiny.size).toBe(88);
-    for (const c of tiny.values()) expect(["#111", "#222"]).toContain(c);
+    for (const [abbr, c] of tiny) if (!isZodiac(abbr)) expect(["#111", "#222"]).toContain(c);
   });
 });

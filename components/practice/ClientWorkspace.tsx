@@ -10,9 +10,7 @@ import { formatZodiacPosition } from "@/lib/astrology/zodiac";
 import { searchCities } from "@/lib/astrocartography/cities";
 import { PRACTICE, formatPrice } from "@/lib/practice/config";
 import { calculateChart, moonPhase } from "@/lib/practice/chart";
-import { CHAPTER_ORDER, CHAPTER_TITLES } from "@/lib/practice/reading";
 import {
-  CLIENT_ZERO_ID,
   currentStatus,
   deleteClient,
   fillTemplate,
@@ -26,16 +24,31 @@ import {
   upsertSession,
 } from "@/lib/practice/studio";
 import type { PointId } from "@/lib/practice/teaching";
-import { LIFECYCLE, STATUS_LABEL, type BirthRecord, type Client, type Payment, type Session, type VaultData } from "@/lib/practice/types";
+import {
+  KIND_LABEL,
+  LIFECYCLE,
+  STATUS_LABEL,
+  type BirthRecord,
+  type Client,
+  type Payment,
+  type Session,
+  type VaultData,
+} from "@/lib/practice/types";
 import { ChartWheel } from "./ChartWheel";
-import { StatusBadge } from "./StudioDashboard";
+import { SessionGuideBody } from "./SessionGuide";
+import { ChartGlance } from "./ChartGlance";
+import { Compare } from "./Compare";
+import { KeepInTouch } from "./KeepInTouch";
+import { StatusBadge, clientHref } from "./StudioDashboard";
 import { LayerLegend, LearnPanel } from "./LearnPanel";
 import { mutate } from "./vaultStore";
 import { wheelFromChart } from "./wheelProps";
 
 function zones(): string[] {
   try {
-    const list = (Intl as unknown as { supportedValuesOf?: (k: string) => string[] }).supportedValuesOf?.("timeZone");
+    const list = (
+      Intl as unknown as { supportedValuesOf?: (k: string) => string[] }
+    ).supportedValuesOf?.("timeZone");
     if (list?.length) return list;
   } catch {
     /* older browser */
@@ -43,7 +56,16 @@ function zones(): string[] {
   return ["Asia/Manila", "UTC"];
 }
 
-const emptyBirth = (): BirthRecord => ({ date: "", time: "", timeKnown: true, timeZone: "", latitude: "", longitude: "", placeLabel: "", verified: false });
+const emptyBirth = (): BirthRecord => ({
+  date: "",
+  time: "",
+  timeKnown: true,
+  timeZone: "",
+  latitude: "",
+  longitude: "",
+  placeLabel: "",
+  verified: false,
+});
 
 export function ClientWorkspace({ data, id }: { data: VaultData; id: string }) {
   const client = data.clients.find((c) => c.id === id);
@@ -62,71 +84,139 @@ export function ClientWorkspace({ data, id }: { data: VaultData; id: string }) {
 }
 
 function Workspace({ data, client }: { data: VaultData; client: Client }) {
-  const isZero = client.id === CLIENT_ZERO_ID;
   const result = useMemo(() => calculateChart(client.birth), [client.birth]);
-  const edit = (fn: (c: Client) => Client) => mutate((v) => updateClient(v, client.id, fn));
+  const edit = (fn: (c: Client) => Client) =>
+    mutate((v) => updateClient(v, client.id, fn));
   const status = currentStatus(client);
 
   return (
     <>
       <div className="st-head">
         <div>
-          <p className="pr-eyebrow">
-            Client {client.id} {client.intake?.kind === "founding" ? "· founding application" : ""}
-          </p>
+          <ClientSwitcher data={data} client={client} />
           <h1>{client.name}</h1>
           <div className="st-inline" style={{ marginTop: "0.5rem" }}>
             <StatusBadge client={client} />
-            {client.birth && !client.birth.verified ? <span className="st-badge warn">Birth data unverified</span> : null}
-            {client.birth && !client.birth.timeKnown ? <span className="st-badge warn">Birth time unknown</span> : null}
+            {client.plan && !client.plan.endedAt ? (
+              <span className="st-badge member">Member</span>
+            ) : null}
+            {client.birth && !client.birth.verified ? (
+              <span className="st-badge warn">Birth data unverified</span>
+            ) : null}
+            {client.birth && !client.birth.timeKnown ? (
+              <span className="st-badge warn">Birth time unknown</span>
+            ) : null}
           </div>
         </div>
         <div className="st-inline">
-          <Link className="pr-cta small" href={`/studio/present?id=${client.id}`} aria-disabled={!result.ok} onClick={(e) => !result.ok && e.preventDefault()}>
-            Present reading
+          <Link
+            className="pr-btn small"
+            href={`/studio/report?id=${client.id}`}
+            onClick={(e) => !result.ok && e.preventDefault()}
+            aria-disabled={!result.ok}
+            title="The written report you send to the client"
+          >
+            Client report {reportApproved(client) ? "✓" : ""}
           </Link>
-          <Link className="pr-btn small" href={`/studio/report?id=${client.id}`} onClick={(e) => !result.ok && e.preventDefault()} aria-disabled={!result.ok}>
-            Report {reportApproved(client) ? "✓" : ""}
+          <Link
+            className="pr-btn small"
+            href={`/studio/present?id=${client.id}`}
+            aria-disabled={!result.ok}
+            onClick={(e) => !result.ok && e.preventDefault()}
+            title="A chapter-by-chapter view for sharing your screen on a call"
+          >
+            Screen-share view
           </Link>
         </div>
       </div>
 
-      {isZero ? <ClientZeroIntro client={client} result={result} /> : null}
+      {/* 1. The guide (one person) or both charts side by side (two people). */}
+      {result.ok ? (
+        <section className="st-panel">
+          <PeopleToggle data={data} client={client} result={result} />
+        </section>
+      ) : (
+        <section className="st-panel">
+          <h2>Start here</h2>
+          <p className="pr-body" style={{ margin: 0 }}>
+            Enter the birth details below and the session guide appears here.
+            Still missing:
+          </p>
+          <ul className="pr-list">
+            {result.missing.map((m) => (
+              <li key={m}>{m}</li>
+            ))}
+          </ul>
+        </section>
+      )}
 
-      <div className="st-cols">
-        <div>
+      {/* After the call: the reasons to be back in touch. */}
+      {result.ok ? (
+        <details className="st-fold kt-fold" open>
+          <summary>
+            Keep in touch{" "}
+            <span>follow-up message, dates coming up, birthday reading</span>
+          </summary>
           <section className="st-panel">
-            <h2>Chart</h2>
-            {result.ok ? (
-              <ChartSection result={result} />
-            ) : (
-              <div>
-                <p className="pr-body" style={{ margin: 0 }}>
-                  {isZero ? "Ben, enter your actual birth date, birth time and birthplace below. " : ""}Nothing is calculated until the birth data is complete. Missing:
-                </p>
-                <ul className="pr-list">
-                  {result.missing.map((m) => (
-                    <li key={m}>{m}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
+            <KeepInTouch
+              client={client}
+              result={result}
+              activeMembers={
+                data.clients.filter((c) => c.plan && !c.plan.endedAt).length
+              }
+            />
           </section>
+        </details>
+      ) : null}
 
-          <BirthEditor client={client} onSave={(birth) => edit((c) => ({ ...c, birth }))} />
+      {/* 2. Birth details: open until they are complete, then folded to one line. */}
+      <details className="st-fold" open={!result.ok}>
+        <summary>
+          Birth details
+          <span>
+            {client.birth?.date
+              ? `${client.birth.date}${client.birth.timeKnown ? `, ${client.birth.time}` : ", time unknown"} · ${client.birth.placeLabel || "no place yet"}`
+              : "not entered yet"}
+          </span>
+        </summary>
+        <BirthEditor
+          client={client}
+          onSave={(birth) => edit((c) => ({ ...c, birth }))}
+        />
+      </details>
 
-          <PrepSection client={client} edit={edit} />
-        </div>
+      {/* 3. Every placement, for when you want to look something up. */}
+      {result.ok ? (
+        <details className="st-fold">
+          <summary>
+            Full chart <span>every planet, sign and house, explained</span>
+          </summary>
+          <section className="st-panel">
+            <ChartSection result={result} />
+          </section>
+        </details>
+      ) : null}
 
-        <div>
-          {!isZero ? (
+      {/* 5. Admin: status, contact, sessions, payments, notes. */}
+      <details className="st-fold">
+        <summary>
+          Records{" "}
+          <span>status, contact, sessions, payments, private notes</span>
+        </summary>
+        <div className="st-records">
+          <>
             <section className="st-panel">
               <h2>Lifecycle</h2>
               <div className="st-lifecycle">
                 {LIFECYCLE.map((s, i) => {
                   const idx = status ? LIFECYCLE.indexOf(status) : -1;
                   return (
-                    <button key={s} type="button" className={s === status ? "on" : i < idx ? "done" : ""} onClick={() => mutate((v) => setStatus(v, client.id, s))}>
+                    <button
+                      key={s}
+                      type="button"
+                      className={s === status ? "on" : i < idx ? "done" : ""}
+                      onClick={() => mutate((v) => setStatus(v, client.id, s))}
+                    >
                       {STATUS_LABEL[s]}
                     </button>
                   );
@@ -146,126 +236,166 @@ function Workspace({ data, client }: { data: VaultData; client: Client }) {
                 </ul>
               </details>
             </section>
-          ) : null}
+          </>
 
           <section className="st-panel">
             <h2>Contact</h2>
             <div style={{ display: "grid", gap: "0.6rem" }}>
               <label className="pr-field">
                 <span>Name</span>
-                <input value={client.name} onChange={(e) => edit((c) => ({ ...c, name: e.target.value }))} />
+                <input
+                  value={client.name}
+                  onChange={(e) =>
+                    edit((c) => ({ ...c, name: e.target.value }))
+                  }
+                />
               </label>
               <label className="pr-field">
                 <span>Email</span>
-                <input type="email" value={client.email} onChange={(e) => edit((c) => ({ ...c, email: e.target.value }))} />
+                <input
+                  type="email"
+                  value={client.email}
+                  onChange={(e) =>
+                    edit((c) => ({ ...c, email: e.target.value }))
+                  }
+                />
               </label>
               {client.intake ? <IntakeSnapshot client={client} /> : null}
             </div>
           </section>
 
-          {!isZero ? <SessionsPanel data={data} client={client} /> : null}
-          {!isZero ? <PaymentsPanel client={client} /> : null}
+          <SessionsPanel data={data} client={client} />
+          <PaymentsPanel client={client} />
 
           <section className="st-panel">
             <h2>Private notes</h2>
-            <p className="pr-note">Only ever shown here. Never in presentation mode or the report.</p>
-            <textarea className="st-input" rows={6} value={client.privateNotes} onChange={(e) => edit((c) => ({ ...c, privateNotes: e.target.value }))} style={{ marginTop: "0.5rem" }} />
+            <p className="pr-note">
+              Only ever shown here. Never in presentation mode or the report.
+            </p>
+            <textarea
+              className="st-input"
+              rows={6}
+              value={client.privateNotes}
+              onChange={(e) =>
+                edit((c) => ({ ...c, privateNotes: e.target.value }))
+              }
+              style={{ marginTop: "0.5rem" }}
+            />
           </section>
 
           <DangerZone client={client} />
         </div>
-      </div>
+      </details>
     </>
   );
 }
 
-function ClientZeroIntro({ client, result }: { client: Client; result: ReturnType<typeof calculateChart> }) {
-  const sun = result.ok ? result.chart.planets.find((p) => p.body === "sun")! : null;
-  const reported = client.selfReported.sunSign;
-  return (
-    <section className="st-panel" style={{ borderColor: "rgba(214,168,255,0.35)" }}>
-      <h2>Client Zero · your learning environment</h2>
-      <p className="pr-body" style={{ margin: 0 }}>
-        This is your own chart, for practising readings and calibrating the tools against someone you know well. It is excluded from client
-        counts and revenue.
-      </p>
-      <table className="st-table" style={{ marginTop: "1rem" }}>
-        <tbody>
-          <tr>
-            <th>ID</th>
-            <td>000</td>
-          </tr>
-          <tr>
-            <th>Sun sign (self-reported)</th>
-            <td>{reported ?? "not given"}</td>
-          </tr>
-          <tr>
-            <th>Sun sign (calculated)</th>
-            <td>
-              {sun ? (
-                <>
-                  {sun.zodiac.sign} {formatZodiacPosition(sun.zodiac, false)}{" "}
-                  {reported ? (
-                    sun.zodiac.sign === reported ? (
-                      <span className="st-badge completed">matches</span>
-                    ) : (
-                      <span className="st-badge warn">differs: check the birth date and time zone</span>
-                    )
-                  ) : null}
-                  {sun.zodiac.degree < 1 || sun.zodiac.degree > 29 ? <span className="pr-note"> · within 1° of a sign boundary, so the exact time matters</span> : null}
-                </>
-              ) : (
-                <span className="pr-note">Waiting for your actual birth date, time and place. Nothing is assumed.</span>
-              )}
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </section>
-  );
-}
+const LEARN_POINTS: PointId[] = [
+  "sun",
+  "moon",
+  "ascendant",
+  "mercury",
+  "venus",
+  "mars",
+  "jupiter",
+  "saturn",
+  "uranus",
+  "neptune",
+  "pluto",
+  "midheaven",
+];
 
-const LEARN_POINTS: PointId[] = ["sun", "moon", "ascendant", "mercury", "venus", "mars", "jupiter", "saturn", "uranus", "neptune", "pluto", "midheaven"];
-
-function ChartSection({ result }: { result: Extract<ReturnType<typeof calculateChart>, { ok: true }> }) {
+function ChartSection({
+  result,
+}: {
+  result: Extract<ReturnType<typeof calculateChart>, { ok: true }>;
+}) {
   const [open, setOpen] = useState<PointId | null>(null);
   const { chart, moon } = result;
   const w = wheelFromChart(chart);
   const phase = moonPhase(chart);
-  type Row = { p: PointId; label: string; glyph: string; pos: ZodiacPosition; house: number | null; retro: boolean };
+  type Row = {
+    p: PointId;
+    label: string;
+    glyph: string;
+    pos: ZodiacPosition;
+    house: number | null;
+    retro: boolean;
+  };
   const rows = LEARN_POINTS.flatMap((p): Row[] => {
     if (p === "ascendant" || p === "midheaven") {
       const a = chart.angles?.[p];
-      return a ? [{ p, label: p === "ascendant" ? "Ascendant (rising)" : "Midheaven", glyph: p === "ascendant" ? "AC" : "MC", pos: a, house: null, retro: false }] : [];
+      return a
+        ? [
+            {
+              p,
+              label: p === "ascendant" ? "Ascendant (rising)" : "Midheaven",
+              glyph: p === "ascendant" ? "AC" : "MC",
+              pos: a,
+              house: null,
+              retro: false,
+            },
+          ]
+        : [];
     }
     const pl = chart.planets.find((x) => x.body === p)!;
-    return [{ p, label: BODY_INFO[p].name, glyph: BODY_INFO[p].symbol, pos: pl.zodiac, house: pl.house?.number ?? null, retro: pl.retrograde }];
+    return [
+      {
+        p,
+        label: BODY_INFO[p].name,
+        glyph: BODY_INFO[p].symbol,
+        pos: pl.zodiac,
+        house: pl.house?.number ?? null,
+        retro: pl.retrograde,
+      },
+    ];
   });
 
   return (
     <>
-      <ChartWheel {...w} highlight={open && open !== "ascendant" && open !== "midheaven" ? { bodies: [open] } : undefined} onSelectBody={(b) => setOpen((o) => (o === b ? null : b))} selected={open && open !== "ascendant" && open !== "midheaven" ? open : null} />
+      <ChartWheel
+        {...w}
+        highlight={
+          open && open !== "ascendant" && open !== "midheaven"
+            ? { bodies: [open] }
+            : undefined
+        }
+        onSelectBody={(b) => setOpen((o) => (o === b ? null : b))}
+        selected={
+          open && open !== "ascendant" && open !== "midheaven" ? open : null
+        }
+      />
       <p className="pr-note" style={{ textAlign: "center" }}>
         {phase.name} · whole-sign houses · tropical zodiac
         {!chart.angles ? " · no Ascendant or houses (birth time unknown)" : ""}
       </p>
       {!moon.certain ? (
         <p className="pr-alert">
-          The Moon changed sign on this birth day ({moon.signs[0]} → {moon.signs[1]}). Without a birth time the Moon sign is uncertain: present
-          both, don&rsquo;t pick one.
+          The Moon changed sign on this birth day ({moon.signs[0]} →{" "}
+          {moon.signs[1]}). Without a birth time the Moon sign is uncertain:
+          present both, don&rsquo;t pick one.
         </p>
       ) : null}
       <h3>Learn Mode</h3>
-      <p className="pr-note">Open any placement to see how its meaning is derived, layer by layer.</p>
+      <p className="pr-note">
+        Open any placement to see how its meaning is derived, layer by layer.
+      </p>
       <LayerLegend />
       <div className="st-placements">
         {rows.map((r) => (
           <div key={r.p}>
-            <button type="button" className={`st-placement-row${open === r.p ? " open" : ""}`} onClick={() => setOpen((o) => (o === r.p ? null : r.p))} aria-expanded={open === r.p}>
+            <button
+              type="button"
+              className={`st-placement-row${open === r.p ? " open" : ""}`}
+              onClick={() => setOpen((o) => (o === r.p ? null : r.p))}
+              aria-expanded={open === r.p}
+            >
               <span>
                 {r.glyph} {r.label} in {r.pos.sign}
                 {r.p === "moon" && !moon.certain ? " (uncertain)" : ""}
-                {r.house ? <small className="pr-note"> · house {r.house}</small> : null}
+                {r.house ? (
+                  <small className="pr-note"> · house {r.house}</small>
+                ) : null}
                 {r.retro ? <small className="pr-note"> · ℞</small> : null}
               </span>
               <span className="pos">
@@ -280,12 +410,22 @@ function ChartSection({ result }: { result: Extract<ReturnType<typeof calculateC
   );
 }
 
-function BirthEditor({ client, onSave }: { client: Client; onSave: (b: BirthRecord) => void }) {
+function BirthEditor({
+  client,
+  onSave,
+}: {
+  client: Client;
+  onSave: (b: BirthRecord) => void;
+}) {
   const [draft, setDraft] = useState<BirthRecord>(client.birth ?? emptyBirth());
   const [cityQ, setCityQ] = useState("");
   const zoneList = useMemo(() => zones(), []);
-  const matches = useMemo(() => (cityQ.trim().length >= 2 ? searchCities(cityQ, 6) : []), [cityQ]);
-  const dirty = JSON.stringify(draft) !== JSON.stringify(client.birth ?? emptyBirth());
+  const matches = useMemo(
+    () => (cityQ.trim().length >= 2 ? searchCities(cityQ, 6) : []),
+    [cityQ],
+  );
+  const dirty =
+    JSON.stringify(draft) !== JSON.stringify(client.birth ?? emptyBirth());
   const set = (p: Partial<BirthRecord>) => setDraft((d) => ({ ...d, ...p }));
   const intake = client.intake;
 
@@ -294,25 +434,56 @@ function BirthEditor({ client, onSave }: { client: Client; onSave: (b: BirthReco
       <h2>Birth data</h2>
       {intake ? (
         <p className="pr-note">
-          From the intake: {intake.birthDate}, {intake.birthTimeUnknown ? `time unknown${intake.birthTimeNote ? ` (${intake.birthTimeNote})` : ""}` : intake.birthTime}, {intake.birthCity}, {intake.birthCountry}. Set the birthplace&rsquo;s time zone and check the coordinates, then mark verified once confirmed with the client.
+          From the intake: {intake.birthDate},{" "}
+          {intake.birthTimeUnknown
+            ? `time unknown${intake.birthTimeNote ? ` (${intake.birthTimeNote})` : ""}`
+            : intake.birthTime}
+          , {intake.birthCity}, {intake.birthCountry}. Set the
+          birthplace&rsquo;s time zone and check the coordinates, then mark
+          verified once confirmed with the client.
         </p>
       ) : null}
       <div className="st-form-grid" style={{ marginTop: "0.75rem" }}>
         <label className="pr-field">
           <span>Date of birth</span>
-          <input type="date" value={draft.date} onChange={(e) => set({ date: e.target.value })} />
+          <input
+            type="date"
+            value={draft.date}
+            onChange={(e) => set({ date: e.target.value })}
+          />
         </label>
         <label className="pr-field">
           <span>Local time at birthplace</span>
-          <input type="time" value={draft.timeKnown ? draft.time : ""} disabled={!draft.timeKnown} onChange={(e) => set({ time: e.target.value })} />
+          <input
+            type="time"
+            value={draft.timeKnown ? draft.time : ""}
+            disabled={!draft.timeKnown}
+            onChange={(e) => set({ time: e.target.value })}
+          />
         </label>
         <label className="pr-check wide">
-          <input type="checkbox" checked={!draft.timeKnown} onChange={(e) => set({ timeKnown: !e.target.checked, time: e.target.checked ? "12:00" : "" })} />
-          <span>Birth time unknown (no Ascendant, no houses; Moon checked across the whole day)</span>
+          <input
+            type="checkbox"
+            checked={!draft.timeKnown}
+            onChange={(e) =>
+              set({
+                timeKnown: !e.target.checked,
+                time: e.target.checked ? "12:00" : "",
+              })
+            }
+          />
+          <span>
+            Birth time unknown (no Ascendant, no houses; Moon checked across the
+            whole day)
+          </span>
         </label>
         <label className="pr-field wide">
           <span>Find birthplace</span>
-          <input value={cityQ} placeholder="Type a city to fill place, coordinates and time zone" onChange={(e) => setCityQ(e.target.value)} />
+          <input
+            value={cityQ}
+            placeholder="Type a city to fill place, coordinates and time zone"
+            onChange={(e) => setCityQ(e.target.value)}
+          />
           {matches.length ? (
             <ul className="pr-suggest">
               {matches.map((c) => (
@@ -320,7 +491,12 @@ function BirthEditor({ client, onSave }: { client: Client; onSave: (b: BirthReco
                   <button
                     type="button"
                     onClick={() => {
-                      set({ placeLabel: `${c.name}, ${c.country}`, latitude: c.lat.toFixed(4), longitude: c.lon.toFixed(4), ...(c.tz ? { timeZone: c.tz } : {}) });
+                      set({
+                        placeLabel: `${c.name}, ${c.country}`,
+                        latitude: c.lat.toFixed(4),
+                        longitude: c.lon.toFixed(4),
+                        ...(c.tz ? { timeZone: c.tz } : {}),
+                      });
                       setCityQ("");
                     }}
                   >
@@ -333,21 +509,38 @@ function BirthEditor({ client, onSave }: { client: Client; onSave: (b: BirthReco
         </label>
         <label className="pr-field wide">
           <span>Birthplace</span>
-          <input value={draft.placeLabel} onChange={(e) => set({ placeLabel: e.target.value })} />
+          <input
+            value={draft.placeLabel}
+            onChange={(e) => set({ placeLabel: e.target.value })}
+          />
         </label>
         <label className="pr-field">
           <span>Latitude (° N +, S −)</span>
-          <input inputMode="decimal" value={draft.latitude} onChange={(e) => set({ latitude: e.target.value })} />
+          <input
+            inputMode="decimal"
+            value={draft.latitude}
+            onChange={(e) => set({ latitude: e.target.value })}
+          />
         </label>
         <label className="pr-field">
           <span>Longitude (° E +, W −)</span>
-          <input inputMode="decimal" value={draft.longitude} onChange={(e) => set({ longitude: e.target.value })} />
+          <input
+            inputMode="decimal"
+            value={draft.longitude}
+            onChange={(e) => set({ longitude: e.target.value })}
+          />
         </label>
         <label className="pr-field wide">
           <span>
-            Time zone of the birthplace <small>(historical offsets and daylight saving are applied automatically)</small>
+            Time zone of the birthplace{" "}
+            <small>
+              (historical offsets and daylight saving are applied automatically)
+            </small>
           </span>
-          <select value={draft.timeZone} onChange={(e) => set({ timeZone: e.target.value })}>
+          <select
+            value={draft.timeZone}
+            onChange={(e) => set({ timeZone: e.target.value })}
+          >
             <option value="">Choose…</option>
             {zoneList.map((z) => (
               <option key={z} value={z}>
@@ -357,20 +550,39 @@ function BirthEditor({ client, onSave }: { client: Client; onSave: (b: BirthReco
           </select>
         </label>
         <label className="pr-check wide">
-          <input type="checkbox" checked={draft.verified} onChange={(e) => set({ verified: e.target.checked })} />
-          <span>Verified with the client (ideally against a birth certificate)</span>
+          <input
+            type="checkbox"
+            checked={draft.verified}
+            onChange={(e) => set({ verified: e.target.checked })}
+          />
+          <span>
+            Verified with the client (ideally against a birth certificate)
+          </span>
         </label>
       </div>
       <div className="st-inline" style={{ marginTop: "0.9rem" }}>
-        <button type="button" className="pr-cta small" disabled={!dirty} onClick={() => onSave(draft)}>
+        <button
+          type="button"
+          className="pr-cta small"
+          disabled={!dirty}
+          onClick={() => onSave(draft)}
+        >
           Save birth data
         </button>
         {dirty ? (
-          <button type="button" className="pr-btn small" onClick={() => setDraft(client.birth ?? emptyBirth())}>
+          <button
+            type="button"
+            className="pr-btn small"
+            onClick={() => setDraft(client.birth ?? emptyBirth())}
+          >
             Discard changes
           </button>
         ) : null}
-        {client.reportApproval && dirty ? <span className="pr-note">Saving will require the report to be approved again.</span> : null}
+        {client.reportApproval && dirty ? (
+          <span className="pr-note">
+            Saving will require the report to be approved again.
+          </span>
+        ) : null}
       </div>
     </section>
   );
@@ -387,8 +599,14 @@ function IntakeSnapshot({ client }: { client: Client }) {
         <tbody>
           <tr>
             <th>Kind</th>
-            <td>{r.kind === "founding" ? "Founding application" : "Paid reading"}</td>
+            <td>{KIND_LABEL[r.kind]}</td>
           </tr>
+          {r.referral ? (
+            <tr>
+              <th>Referred by</th>
+              <td>{r.referral}</td>
+            </tr>
+          ) : null}
           <tr>
             <th>Lives in</th>
             <td>{r.currentTimeZone}</td>
@@ -409,7 +627,8 @@ function IntakeSnapshot({ client }: { client: Client }) {
             <tr>
               <th>Why founding</th>
               <td>
-                {r.foundingNote || "none"} · feedback: {r.feedbackConsent ? "yes" : "no"}
+                {r.foundingNote || "none"} · feedback:{" "}
+                {r.feedbackConsent ? "yes" : "no"}
               </td>
             </tr>
           ) : null}
@@ -430,7 +649,13 @@ function SessionsPanel({ data, client }: { data: VaultData; client: Client }) {
   const s = data.settings;
   const add = () => {
     if (!when) return;
-    const session: Session = { id: newItemId("s"), at: new Date(when).toISOString(), durationMinutes: s.durationMinutes, state: "proposed", note: "" };
+    const session: Session = {
+      id: newItemId("s"),
+      at: new Date(when).toISOString(),
+      durationMinutes: s.durationMinutes,
+      state: "proposed",
+      note: "",
+    };
     mutate((v) => upsertSession(v, client.id, session));
     setWhen("");
   };
@@ -439,11 +664,24 @@ function SessionsPanel({ data, client }: { data: VaultData; client: Client }) {
   const message = msgSession
     ? fillTemplate(s.confirmationTemplate, {
         name: client.name,
-        date: new Date(msgSession.at).toLocaleDateString("en-US", { timeZone: zone, weekday: "long", month: "long", day: "numeric" }),
+        date: new Date(msgSession.at).toLocaleDateString("en-US", {
+          timeZone: zone,
+          weekday: "long",
+          month: "long",
+          day: "numeric",
+        }),
         time: `${new Date(msgSession.at).toLocaleTimeString("en-US", { timeZone: zone, hour: "numeric", minute: "2-digit" })} (${zone.replace(/_/g, " ")})`,
         duration: String(msgSession.durationMinutes),
-        price: client.intake?.kind === "founding" ? "complimentary (founding reading)" : formatPrice(s.price),
-        gcash: client.intake?.kind === "founding" ? "" : fillTemplate(s.gcashInstructions, { price: formatPrice(s.price) }),
+        price:
+          client.intake?.kind === "founding"
+            ? "complimentary (founding reading)"
+            : formatPrice(s.price),
+        gcash:
+          client.intake?.kind === "founding"
+            ? ""
+            : fillTemplate(s.gcashInstructions, {
+                price: formatPrice(s.price),
+              }),
         practitioner: PRACTICE.founder,
       })
     : "";
@@ -460,12 +698,27 @@ function SessionsPanel({ data, client }: { data: VaultData; client: Client }) {
               .map((x) => (
                 <tr key={x.id}>
                   <td>
-                    {new Date(x.at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
+                    {new Date(x.at).toLocaleString(undefined, {
+                      dateStyle: "medium",
+                      timeStyle: "short",
+                    })}
                     <br />
                     <small className="pr-note">{x.durationMinutes} min</small>
                   </td>
                   <td>
-                    <select className="st-input" style={{ padding: "0.3rem" }} value={x.state} onChange={(e) => mutate((v) => upsertSession(v, client.id, { ...x, state: e.target.value as Session["state"] }))}>
+                    <select
+                      className="st-input"
+                      style={{ padding: "0.3rem" }}
+                      value={x.state}
+                      onChange={(e) =>
+                        mutate((v) =>
+                          upsertSession(v, client.id, {
+                            ...x,
+                            state: e.target.value as Session["state"],
+                          }),
+                        )
+                      }
+                    >
                       <option value="proposed">proposed</option>
                       <option value="confirmed">confirmed</option>
                       <option value="done">done</option>
@@ -473,10 +726,21 @@ function SessionsPanel({ data, client }: { data: VaultData; client: Client }) {
                     </select>
                   </td>
                   <td>
-                    <button type="button" className="pr-btn small" onClick={() => setMsgFor(msgFor === x.id ? null : x.id)}>
+                    <button
+                      type="button"
+                      className="pr-btn small"
+                      onClick={() => setMsgFor(msgFor === x.id ? null : x.id)}
+                    >
                       Message
                     </button>{" "}
-                    <button type="button" className="pr-btn small danger" onClick={() => window.confirm("Remove this session?") && mutate((v) => removeSession(v, client.id, x.id))}>
+                    <button
+                      type="button"
+                      className="pr-btn small danger"
+                      onClick={() =>
+                        window.confirm("Remove this session?") &&
+                        mutate((v) => removeSession(v, client.id, x.id))
+                      }
+                    >
                       ✕
                     </button>
                   </td>
@@ -488,18 +752,35 @@ function SessionsPanel({ data, client }: { data: VaultData; client: Client }) {
         <p className="pr-note">No sessions yet.</p>
       )}
       <div className="st-inline" style={{ marginTop: "0.75rem" }}>
-        <input className="st-input" type="datetime-local" style={{ width: "auto" }} value={when} onChange={(e) => setWhen(e.target.value)} aria-label="Session date and time (your local time)" />
-        <button type="button" className="pr-btn small" onClick={add} disabled={!when}>
+        <input
+          className="st-input"
+          type="datetime-local"
+          style={{ width: "auto" }}
+          value={when}
+          onChange={(e) => setWhen(e.target.value)}
+          aria-label="Session date and time (your local time)"
+        />
+        <button
+          type="button"
+          className="pr-btn small"
+          onClick={add}
+          disabled={!when}
+        >
           Propose session
         </button>
       </div>
       <p className="pr-note" style={{ marginTop: "0.4rem" }}>
-        Enter times in your own local time. Mark a session confirmed only after the client agrees{client.intake?.kind === "founding" ? "" : " and payment is verified"}.
+        Enter times in your own local time. Mark a session confirmed only after
+        the client agrees
+        {client.intake?.kind === "founding" ? "" : " and payment is verified"}.
       </p>
       {msgSession ? (
         <div style={{ marginTop: "0.9rem" }}>
           <h3>Confirmation message</h3>
-          <p className="pr-note">Times shown in the client&rsquo;s time zone. Edit the template in Settings. Copy and send it yourself.</p>
+          <p className="pr-note">
+            Times shown in the client&rsquo;s time zone. Edit the template in
+            Settings. Copy and send it yourself.
+          </p>
           <textarea className="st-input" rows={10} readOnly value={message} />
           <button
             type="button"
@@ -526,7 +807,14 @@ function PaymentsPanel({ client }: { client: Client }) {
   const add = () => {
     const n = Number(amount);
     if (!Number.isFinite(n) || n < 0) return;
-    const p: Payment = { id: newItemId("p"), amount: method === "complimentary" ? 0 : n, method, reference: ref.trim(), receivedAt: new Date().toISOString(), verified: false };
+    const p: Payment = {
+      id: newItemId("p"),
+      amount: method === "complimentary" ? 0 : n,
+      method,
+      reference: ref.trim(),
+      receivedAt: new Date().toISOString(),
+      verified: false,
+    };
     mutate((v) => upsertPayment(v, client.id, p));
     setRef("");
   };
@@ -539,21 +827,42 @@ function PaymentsPanel({ client }: { client: Client }) {
             {client.payments.map((p) => (
               <tr key={p.id}>
                 <td>
-                  {p.method === "complimentary" ? "Complimentary" : formatPrice(p.amount)}
+                  {p.method === "complimentary"
+                    ? "Complimentary"
+                    : formatPrice(p.amount)}
                   <br />
                   <small className="pr-note">
                     {p.method}
-                    {p.reference ? ` · ${p.reference}` : ""} · {new Date(p.receivedAt).toLocaleDateString()}
+                    {p.reference ? ` · ${p.reference}` : ""} ·{" "}
+                    {new Date(p.receivedAt).toLocaleDateString()}
                   </small>
                 </td>
                 <td>
                   <label className="pr-check">
-                    <input type="checkbox" checked={p.verified} onChange={(e) => mutate((v) => upsertPayment(v, client.id, { ...p, verified: e.target.checked }))} />
+                    <input
+                      type="checkbox"
+                      checked={p.verified}
+                      onChange={(e) =>
+                        mutate((v) =>
+                          upsertPayment(v, client.id, {
+                            ...p,
+                            verified: e.target.checked,
+                          }),
+                        )
+                      }
+                    />
                     <span>{p.verified ? "Verified" : "Verify"}</span>
                   </label>
                 </td>
                 <td>
-                  <button type="button" className="pr-btn small danger" onClick={() => window.confirm("Remove this payment record?") && mutate((v) => removePayment(v, client.id, p.id))}>
+                  <button
+                    type="button"
+                    className="pr-btn small danger"
+                    onClick={() =>
+                      window.confirm("Remove this payment record?") &&
+                      mutate((v) => removePayment(v, client.id, p.id))
+                    }
+                  >
                     ✕
                   </button>
                 </td>
@@ -565,92 +874,201 @@ function PaymentsPanel({ client }: { client: Client }) {
         <p className="pr-note">No payments recorded.</p>
       )}
       <div className="st-inline" style={{ marginTop: "0.75rem" }}>
-        <select className="st-input" style={{ width: "auto" }} value={method} onChange={(e) => setMethod(e.target.value as Payment["method"])}>
+        <select
+          className="st-input"
+          style={{ width: "auto" }}
+          value={method}
+          onChange={(e) => setMethod(e.target.value as Payment["method"])}
+        >
           <option value="gcash">GCash</option>
           <option value="bank">Bank</option>
           <option value="cash">Cash</option>
           <option value="complimentary">Complimentary</option>
           <option value="other">Other</option>
         </select>
-        {method !== "complimentary" ? <input className="st-input" style={{ width: "6rem" }} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} aria-label="Amount" /> : null}
-        <input className="st-input" style={{ width: "9rem" }} placeholder="Reference no." value={ref} onChange={(e) => setRef(e.target.value)} />
+        {method !== "complimentary" ? (
+          <input
+            className="st-input"
+            style={{ width: "6rem" }}
+            inputMode="decimal"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            aria-label="Amount"
+          />
+        ) : null}
+        <input
+          className="st-input"
+          style={{ width: "9rem" }}
+          placeholder="Reference no."
+          value={ref}
+          onChange={(e) => setRef(e.target.value)}
+        />
         <button type="button" className="pr-btn small" onClick={add}>
           Record
         </button>
       </div>
       <p className="pr-note" style={{ marginTop: "0.4rem" }}>
-        Tick &ldquo;Verified&rdquo; only after you have seen the money arrive in your GCash. Only verified payments count as revenue.
+        Tick &ldquo;Verified&rdquo; only after you have seen the money arrive in
+        your GCash. Only verified payments count as revenue.
       </p>
     </section>
   );
 }
 
-function PrepSection({ client, edit }: { client: Client; edit: (fn: (c: Client) => Client) => void }) {
+/**
+ * One person: the session guide. Two people: pick anyone else in the studio and see both charts,
+ * elements and houses side by side, then how the two charts meet (synastry).
+ */
+function PeopleToggle({
+  data,
+  client,
+  result,
+}: {
+  data: VaultData;
+  client: Client;
+  result: Extract<ReturnType<typeof calculateChart>, { ok: true }>;
+}) {
+  const [mode, setMode] = useState<"one" | "two">("one");
+  const others = useMemo(
+    () =>
+      data.clients
+        .filter((c) => c.id !== client.id)
+        .map((c) => ({ c, r: calculateChart(c.birth) }))
+        .filter((x) => x.r.ok),
+    [data.clients, client.id],
+  );
+  const [otherId, setOtherId] = useState("");
+  const other = others.find((x) => x.c.id === otherId);
+  const first = (n: string) => n.trim().split(/\s+/)[0] || n;
+
   return (
-    <section className="st-panel">
-      <h2>Reading preparation</h2>
-      <p className="pr-note">
-        Per chapter: <strong>private talking points</strong> appear only in your presenter-notes window; the <strong>client summary</strong> goes into the
-        report. Leave a summary empty to use the composed interpretation.
-      </p>
-      {CHAPTER_ORDER.map((id) => (
-        <details key={id} style={{ borderTop: "1px solid var(--hair)", padding: "0.6rem 0" }}>
-          <summary style={{ cursor: "pointer" }}>
-            {CHAPTER_TITLES[id]}{" "}
-            <small className="pr-note">
-              {client.chapterNotes[id] ? "· notes" : ""} {client.chapterSummaries[id] ? "· summary" : ""}
-            </small>
-          </summary>
-          <div style={{ display: "grid", gap: "0.6rem", marginTop: "0.6rem" }}>
-            <label className="pr-field">
-              <span>Private talking points (never shown to the client)</span>
-              <textarea rows={3} value={client.chapterNotes[id] ?? ""} onChange={(e) => edit((c) => ({ ...c, chapterNotes: { ...c.chapterNotes, [id]: e.target.value } }))} />
+    <>
+      <div className="pp-bar no-print">
+        <div className="sx-toggle" role="tablist" aria-label="People">
+          <button
+            type="button"
+            className={mode === "one" ? "on" : ""}
+            onClick={() => setMode("one")}
+          >
+            One person
+          </button>
+          <button
+            type="button"
+            className={mode === "two" ? "on" : ""}
+            onClick={() => setMode("two")}
+          >
+            Two people
+          </button>
+        </div>
+        {mode === "two" ? (
+          others.length ? (
+            <label className="pp-pick">
+              <span>{first(client.name)} and</span>
+              <select
+                value={otherId}
+                onChange={(e) => setOtherId(e.target.value)}
+              >
+                <option value="">choose a person…</option>
+                {others.map(({ c }) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
             </label>
-            <label className="pr-field">
-              <span>Client summary for the report</span>
-              <textarea rows={3} value={client.chapterSummaries[id] ?? ""} onChange={(e) => edit((c) => ({ ...c, chapterSummaries: { ...c.chapterSummaries, [id]: e.target.value } }))} />
-            </label>
+          ) : (
+            <span className="pr-note">
+              No one else in the studio has complete birth details yet.
+            </span>
+          )
+        ) : null}
+      </div>
+
+      {mode === "one" ? (
+        <SessionGuideBody client={client} result={result} />
+      ) : other && other.r.ok ? (
+        <div className="pp">
+          <div className="pp-cols">
+            {[
+              { c: client, chart: result.chart },
+              { c: other.c, chart: other.r.chart },
+            ].map(({ c, chart }, i) => (
+              <div key={c.id} className={`pp-col ${i ? "b" : "a"}`}>
+                <h2 className="pp-name">{c.name}</h2>
+                <ChartGlance chart={chart} voice="they" compact />
+              </div>
+            ))}
           </div>
-        </details>
-      ))}
-      <label className="pr-field" style={{ marginTop: "1rem" }}>
-        <span>Practitioner summary (closing page of the report)</span>
-        <textarea rows={5} value={client.reportSummary} onChange={(e) => edit((c) => ({ ...c, reportSummary: e.target.value }))} />
-      </label>
-    </section>
+          <Compare data={data} client={client} otherId={other.c.id} />
+        </div>
+      ) : (
+        <p className="pr-note">
+          Choose a second person to see both charts side by side.
+        </p>
+      )}
+    </>
+  );
+}
+
+/** "Client 001 ▾": jump straight to any other client without going back to the dashboard. */
+function ClientSwitcher({ data, client }: { data: VaultData; client: Client }) {
+  const router = useRouter();
+  const kind =
+    client.intake && client.intake.kind !== "paid"
+      ? ` · ${KIND_LABEL[client.intake.kind].toLowerCase()}`
+      : "";
+  return (
+    <label className="st-switch">
+      <span className="st-hidden-label">Switch client</span>
+      <select
+        value={client.id}
+        onChange={(e) => router.push(clientHref(e.target.value))}
+      >
+        {[...data.clients]
+          .sort((a, b) => a.id.localeCompare(b.id))
+          .map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.id === client.id
+                ? `Client ${c.id}${kind}`
+                : `${c.id} · ${c.name}`}
+            </option>
+          ))}
+      </select>
+    </label>
   );
 }
 
 function DangerZone({ client }: { client: Client }) {
   const router = useRouter();
   const [confirmText, setConfirmText] = useState("");
-  const isZero = client.id === CLIENT_ZERO_ID;
-  const word = isZero ? "CLEAR" : "DELETE";
+  const word = "DELETE";
   return (
-    <section className="st-panel" style={{ borderColor: "rgba(255,138,122,0.3)" }}>
-      <h2>{isZero ? "Reset" : "Delete client"}</h2>
+    <section
+      className="st-panel"
+      style={{ borderColor: "rgba(255,138,122,0.3)" }}
+    >
+      <h2>Delete client</h2>
       <p className="pr-note">
-        {isZero
-          ? "Clear your birth data, notes and summaries from Client Zero."
-          : `Permanently removes ${client.name}'s record, birth data, notes and payments from this studio. Older backup files still contain it until you replace them. Type ${word} to confirm.`}
+        {`Permanently removes ${client.name}'s record, birth data, notes and payments from this studio. Older backup files still contain it until you replace them. Type ${word} to confirm.`}
       </p>
       <div className="st-inline" style={{ marginTop: "0.5rem" }}>
-        <input className="st-input" style={{ width: "8rem" }} value={confirmText} onChange={(e) => setConfirmText(e.target.value)} aria-label={`Type ${word}`} />
+        <input
+          className="st-input"
+          style={{ width: "8rem" }}
+          value={confirmText}
+          onChange={(e) => setConfirmText(e.target.value)}
+          aria-label={`Type ${word}`}
+        />
         <button
           type="button"
           className="pr-btn small danger"
           disabled={confirmText !== word}
           onClick={() => {
-            if (isZero) {
-              mutate((v) => updateClient(v, client.id, (c) => ({ ...c, birth: null, privateNotes: "", chapterNotes: {}, chapterSummaries: {}, reportSummary: "", reportApproval: null })));
-              setConfirmText("");
-            } else {
-              mutate((v) => deleteClient(v, client.id));
-              router.push("/studio");
-            }
+            mutate((v) => deleteClient(v, client.id));
+            router.push("/studio");
           }}
         >
-          {isZero ? "Clear" : "Delete permanently"}
+          Delete permanently
         </button>
       </div>
     </section>

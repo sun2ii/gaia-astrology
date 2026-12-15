@@ -1,0 +1,9 @@
+import { describe, it, expect } from "vitest";
+import { lunarNewYear, chineseSign } from "@/lib/practice/chineseZodiac";
+describe("cny", () => { it("dates", () => {
+  const known: Record<number,string> = {1991:"1991-02-15",1990:"1990-01-27",2000:"2000-02-05",2020:"2020-01-25",2023:"2023-01-22",2024:"2024-02-10",2025:"2025-01-29",2026:"2026-02-17",1985:"1985-02-20",2033:"2033-01-31",1966:"1966-01-21",2015:"2015-02-19",1996:"1996-02-19"};
+  const bad: string[]=[]; for (const [y,d] of Object.entries(known)) if (lunarNewYear(+y)!==d) bad.push(`${y}: got ${lunarNewYear(+y)} want ${d}`);
+  let n=0; for (let y=1930;y<=2030;y++){ const d=lunarNewYear(y); if(!(d>=`${y}-01-21`&&d<=`${y}-02-20`)) bad.push(`range ${y} ${d}`); n++; }
+  const s=chineseSign(new Date("1991-03-14T10:33:00Z")); console.log(JSON.stringify(s), "checked", n);
+  expect(bad).toEqual([]);
+});});

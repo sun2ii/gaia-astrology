@@ -26,11 +26,9 @@ export default function SamplePage() {
                     the end of each one.
                   </p>
                   <p>
-                    Ben&rsquo;s birth time was never recorded. He knows only that his rising sign (the sign coming up over the eastern horizon
-                    at birth) is Virgo, which was rising in Jakarta from 4:40 pm to 6:26 pm that day. This chart uses 5:33 pm, the middle of
-                    that window, so the exact rising point and the life areas that depend on it are approximate. The Moon also crossed from
-                    Aquarius into Pisces at 5:11 pm, so his Moon sign is a close call; this chart shows Pisces. If you don&rsquo;t know your
-                    own birth time, your reading is handled the same way: nothing is guessed.
+                    Ben was born at 9:00 am in Jakarta. That makes his rising sign (the sign coming up over the eastern horizon at birth)
+                    Taurus, and his Moon is in Aquarius. If you don&rsquo;t know your own birth time, you can still book: the parts of the chart
+                    that depend on it are left out, never guessed.
                   </p>
                   <p className="pr-note">{PRACTICE_DISCLAIMER}</p>
                   <p className="pr-note">

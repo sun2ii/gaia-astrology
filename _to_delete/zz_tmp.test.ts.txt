@@ -1,0 +1,8 @@
+import { it } from "vitest";
+import { calculateChart } from "@/lib/practice/chart";
+import { SAMPLE_BIRTH } from "@/lib/practice/sample";
+it("x", () => {
+  const r = calculateChart(SAMPLE_BIRTH);
+  if (!r.ok) throw new Error("bad");
+  console.log("ASC", r.chart.angles?.ascendant.sign, "MC", r.chart.angles?.midheaven.sign, "Moon", JSON.stringify(r.moon), r.chart.planets.map((p) => `${p.body}:${p.zodiac.sign}:${p.house?.number}`).join(" "));
+});

@@ -568,7 +568,10 @@ export const HOUSE_TEACHING: Record<number, HouseTeaching> = {
 export type AspectTeaching = { derivation: string; clientLanguage: string };
 
 /** Keys: "conjunction" | "sextile" | "square" | "trine" | "opposition". derivation explains from geometry (dividing the circle by 1, 6, 4, 3, 2; same/compatible/clashing elements or modes). */
-export const ASPECT_TEACHING: Record<"conjunction" | "sextile" | "square" | "trine" | "opposition", AspectTeaching> = {
+export const ASPECT_TEACHING: Record<
+  "conjunction" | "sextile" | "square" | "trine" | "opposition",
+  AspectTeaching
+> = {
   conjunction: {
     derivation:
       "The circle divided by 1: the two bodies share the same place (0 degrees), usually the same sign and so the same element and mode, which tradition reads as two functions fused and acting as one.",

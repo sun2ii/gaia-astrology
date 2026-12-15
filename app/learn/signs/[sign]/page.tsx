@@ -28,7 +28,7 @@ export default async function SignPage({ params }: { params: Promise<{ sign: str
     <LearnShell crumbs={[{ label: "Signs" }, { label: name }]}>
       <p className="eyebrow">SIGN {idx + 1} OF 12 · {entry.element.toUpperCase()} · {entry.mode.toUpperCase()}</p>
       <h1>
-        <span className="learn-glyph">{entry.symbol}</span> {name}
+        <span className="learn-glyph">{`${entry.symbol}\uFE0E`}</span> {name}
       </h1>
       <p className="lede">{entry.essence}</p>
 

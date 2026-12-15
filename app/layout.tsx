@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import "./toolbar.css";
 import "./practice.css";
+import "./cosmos.css";
 import { SITE_URL } from "@/lib/config/site";
 
 export const metadata: Metadata = {

@@ -165,7 +165,6 @@ export function SkyChart({
   }, [view]);
 
   /** Pointer -> point on the unit sphere, in view space. */
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const sphereAt = (e: { clientX: number; clientY: number }) => {
     const box = svgRef.current!.getBoundingClientRect();
     const scale = (2 * (R + MARGIN)) / box.width;

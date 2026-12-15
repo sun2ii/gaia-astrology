@@ -11,6 +11,7 @@ import { calculateChart } from "@/lib/practice/chart";
 import { SIGN_GLYPH } from "@/lib/practice/glyphs";
 import { buildReading, type Highlight } from "@/lib/practice/reading";
 import { SAMPLE_BIRTH, SAMPLE_NAME } from "@/lib/practice/sample";
+import type { BirthRecord } from "@/lib/practice/types";
 import { AREA, buildStory, HOUSE_SHORT, PART, type StoryRow } from "@/lib/practice/sampleStory";
 import { ChartWheel } from "./ChartWheel";
 import { HouseIcon } from "./HouseIcon";
@@ -100,16 +101,20 @@ function Row({ row, onHot, transit }: { row: StoryRow; onHot: (hot: Hot | null) 
   );
 }
 
-export function SampleReading({ about }: { about?: React.ReactNode }) {
+/**
+ * Used twice: on the public sample page (Ben's own chart, the defaults) and in the studio's
+ * screen-share view, where `birth` and `name` are a client's and `end` replaces the booking button.
+ */
+export function SampleReading({ about, birth = SAMPLE_BIRTH, name = SAMPLE_NAME, end }: { about?: React.ReactNode; birth?: BirthRecord; name?: string; end?: React.ReactNode }) {
   const [index, setIndex] = useState(0);
   const [hot, setHot] = useState<Hot | null>(null);
   // The switch above the chart. A choice lasts for the step it was made on.
   const [pick, setPick] = useState<{ step: string; view: View } | null>(null);
   const textRef = useRef<HTMLDivElement>(null);
   const now = useNow();
-  const result = useMemo(() => calculateChart(SAMPLE_BIRTH), []);
+  const result = useMemo(() => calculateChart(birth), [birth]);
   // Today's sky feeds the "Right now" step, so the story is composed on the client only.
-  const steps = useMemo(() => (result.ok && now ? buildStory(result.chart, buildReading({ result, name: SAMPLE_NAME, now }), SAMPLE_NAME) : null), [result, now]);
+  const steps = useMemo(() => (result.ok && now ? buildStory(result.chart, buildReading({ result, name, now }), name) : null), [result, now, name]);
   const today = useMemo(() => (result.ok && now ? getAstrologyState(result.birth.location, now) : null), [result, now]);
   const count = steps?.length ?? 0;
   const go = useCallback((i: number) => setIndex(Math.max(0, Math.min(count - 1, i))), [count]);
@@ -155,7 +160,7 @@ export function SampleReading({ about }: { about?: React.ReactNode }) {
   const next = steps[index + 1];
   // Step 6 is about today's sky, so it opens there; every other step opens on the birth chart.
   const view: View = pick?.step === step.id ? pick.view : step.id === "now" ? "today" : "birth";
-  const whose = `${SAMPLE_NAME}'s`;
+  const whose = `${name}'s`;
 
   const at = (b: SolarSystemBodyId) => chart.planets.find((p) => p.body === b)!;
   const nowAt = (b: SolarSystemBodyId) => today.planets.find((p) => p.body === b)!;
@@ -164,7 +169,7 @@ export function SampleReading({ about }: { about?: React.ReactNode }) {
   const birthIn = (z?: string) => (z ? chart.planets.filter((p) => p.zodiac.sign === z).map((p) => p.body) : []);
   const todayIn = (z?: string) => (z ? today.planets.filter((p) => p.zodiac.sign === z).map((p) => p.body) : []);
   const names = (list: SolarSystemBodyId[]) => list.map((x) => BODY_INFO[x].name).join(", ");
-  const areaOf = (n: number) => (n === 1 ? "how he comes across" : n === 12 ? "his inner life" : AREA[n].toLowerCase());
+  const areaOf = (n: number) => (n === 1 ? "how they come across" : n === 12 ? "their inner life" : AREA[n].toLowerCase());
   const links = findTransits(today, chart)
     .filter((t) => t.transiting !== "moon")
     .slice(0, 5)
@@ -232,7 +237,7 @@ export function SampleReading({ about }: { about?: React.ReactNode }) {
     const link = links.find((l) => l.from === p.body);
     detail = {
       head: formula(p.body, p.zodiac.sign, n, "Today"),
-      body: `Today, ${BODY_INFO[p.body].name} (${PART[p.body].label.toLowerCase()}) is in ${p.zodiac.sign}${n ? `, passing through ${whose} ${HOUSE_SHORT[n].toLowerCase()} house` : ""}.${link ? ` Right now it ${ASPECT_WORD[link.name]} his ${BODY_INFO[link.to].name}.` : ""}`,
+      body: `Today, ${BODY_INFO[p.body].name} (${PART[p.body].label.toLowerCase()}) is in ${p.zodiac.sign}${n ? `, passing through ${whose} ${HOUSE_SHORT[n].toLowerCase()} house` : ""}.${link ? ` Right now it ${ASPECT_WORD[link.name]} their ${BODY_INFO[link.to].name}.` : ""}`,
     };
   } else if (single?.length === 1) {
     const p = at(single[0]);
@@ -247,7 +252,7 @@ export function SampleReading({ about }: { about?: React.ReactNode }) {
     const asp = chart.aspects.find((x) => x.bodies.includes(a) && x.bodies.includes(b));
     detail = {
       head: colorize(`${BODY_INFO[a].name} + ${BODY_INFO[b].name}`),
-      body: asp ? `An aspect: ${whose} ${PART[a].noun} (${BODY_INFO[a].name}) ${ASPECT_WORD[asp.name]} his ${PART[b].noun} (${BODY_INFO[b].name}). It shows as a ${ASPECT_COLOUR[asp.name]} line.` : `${BODY_INFO[a].name} and ${BODY_INFO[b].name}.`,
+      body: asp ? `An aspect: ${whose} ${PART[a].noun} (${BODY_INFO[a].name}) ${ASPECT_WORD[asp.name]} their ${PART[b].noun} (${BODY_INFO[b].name}). It shows as a ${ASPECT_COLOUR[asp.name]} line.` : `${BODY_INFO[a].name} and ${BODY_INFO[b].name}.`,
     };
   } else if (hotSign) {
     const birthHere = birthIn(hotSign);
@@ -283,7 +288,7 @@ export function SampleReading({ about }: { about?: React.ReactNode }) {
 
   const natalWheel = wheelFromChart(chart);
   const todayBodies = today.planets.map((p) => ({ id: p.body, longitude: p.longitude, retrograde: p.retrograde, sign: p.zodiac.sign }));
-  const stamp = view === "birth" ? `${whose} chart · stamped ${longDate(new Date(`${SAMPLE_BIRTH.date}T00:00:00Z`), "UTC")} · never changes` : `Today's sky · ${longDate(now)} · moves every day`;
+  const stamp = view === "birth" ? `${whose} chart · stamped ${longDate(new Date(`${birth.date}T00:00:00Z`), "UTC")}${birth.timeKnown ? ` · ${new Date(`2000-01-01T${birth.time}:00Z`).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "UTC" })}` : ""}` : `Today's sky · ${longDate(now)} · moves every day`;
 
   return (
     <div className="sr">
@@ -382,7 +387,7 @@ export function SampleReading({ about }: { about?: React.ReactNode }) {
             houseIcons
             hideDegrees
             selected={single?.length === 1 ? single[0] : null}
-            label={`${SAMPLE_NAME}'s ${view === "today" ? "chart with today's sky" : "birth chart"}: ${step.short}`}
+            label={`${name}'s ${view === "today" ? "chart with today's sky" : "birth chart"}: ${step.short}`}
           />
           <figcaption className="sr-detail" aria-live="polite">
             <strong>{detail.head}</strong>
@@ -408,6 +413,11 @@ export function SampleReading({ about }: { about?: React.ReactNode }) {
               <span>In one line</span>
               {step.takeaway}
             </p>
+            {!end && index === 0 ? (
+              <Link href="/readings/book" className="ss-book">
+                Get your own four answers →
+              </Link>
+            ) : null}
           </div>
         </div>
       </div>
@@ -435,9 +445,11 @@ export function SampleReading({ about }: { about?: React.ReactNode }) {
             <span className="sr-bar-label">Next: {next.short}</span> →
           </button>
         ) : (
-          <Link href="/readings/book" className="pr-cta">
-            Book your own reading →
-          </Link>
+          (end ?? (
+            <Link href="/readings/book" className="pr-cta">
+              Book your own reading →
+            </Link>
+          ))
         )}
       </nav>
     </div>

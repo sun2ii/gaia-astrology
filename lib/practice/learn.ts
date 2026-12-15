@@ -21,7 +21,13 @@ import type { AspectName, ZodiacSign } from "@/lib/astrology/types";
 import { formatZodiacPosition } from "@/lib/astrology/zodiac";
 import { PLANETS } from "@/lib/learn/planets";
 import { ELEMENT_NOTE, MODE_NOTE, SIGNS } from "@/lib/learn/signs";
-import { ASPECT_TEACHING, HOUSE_TEACHING, POINT_TEACHING, SIGN_TEACHING, type PointId } from "./teaching";
+import {
+  ASPECT_TEACHING,
+  HOUSE_TEACHING,
+  POINT_TEACHING,
+  SIGN_TEACHING,
+  type PointId,
+} from "./teaching";
 
 export type Layer = "astronomy" | "tradition" | "interpretation" | "practice";
 
@@ -32,7 +38,13 @@ export const LAYER_LABEL: Record<Layer, string> = {
   practice: "Practice",
 };
 
-export type LearnSection = { key: string; heading: string; layer: Layer; paragraphs?: string[]; items?: string[] };
+export type LearnSection = {
+  key: string;
+  heading: string;
+  layer: Layer;
+  paragraphs?: string[];
+  items?: string[];
+};
 
 export type LearnPanel = {
   point: PointId;
@@ -44,7 +56,9 @@ export type LearnPanel = {
 };
 
 const POINT_NAME: Record<PointId, string> = {
-  ...(Object.fromEntries(Object.entries(BODY_INFO).map(([k, v]) => [k, v.name])) as Record<SolarSystemBodyId, string>),
+  ...(Object.fromEntries(
+    Object.entries(BODY_INFO).map(([k, v]) => [k, v.name]),
+  ) as Record<SolarSystemBodyId, string>),
   ascendant: "Ascendant",
   midheaven: "Midheaven",
 };
@@ -58,12 +72,16 @@ const ANGLE_REPRESENTS: Record<"ascendant" | "midheaven", string> = {
 
 const UNIVERSAL_MISTAKES = [
   "Reading one placement in isolation: a placement is one sentence of a paragraph; check it against the Sun, Moon, Ascendant and the aspects before saying anything strong.",
-  "Speaking in certainties (\"you are\", \"you will\"): offer it as a possibility and let the client confirm, adjust or reject it.",
+  'Speaking in certainties ("you are", "you will"): offer it as a possibility and let the client confirm, adjust or reject it.',
   "Blurring the layers: the degree is a measurement, the meaning is tradition, and your synthesis is your judgement. Say which one you are giving.",
 ];
 
 function the(p: PointId) {
-  return p === "sun" || p === "moon" ? `the ${POINT_NAME[p]}` : p === "ascendant" || p === "midheaven" ? `the ${POINT_NAME[p]}` : POINT_NAME[p];
+  return p === "sun" || p === "moon"
+    ? `the ${POINT_NAME[p]}`
+    : p === "ascendant" || p === "midheaven"
+      ? `the ${POINT_NAME[p]}`
+      : POINT_NAME[p];
 }
 
 function cap(s: string) {
@@ -74,16 +92,34 @@ function pointPosition(chart: NatalChart, point: PointId) {
   if (point === "ascendant" || point === "midheaven") {
     const a = chart.angles?.[point];
     if (!a) return null;
-    const house = point === "ascendant" ? 1 : chart.houses ? houseOf(a.longitude, chart.houses).number : null;
-    return { zodiac: a, house, retrograde: false, speed: null as number | null };
+    const house =
+      point === "ascendant"
+        ? 1
+        : chart.houses
+          ? houseOf(a.longitude, chart.houses).number
+          : null;
+    return {
+      zodiac: a,
+      house,
+      retrograde: false,
+      speed: null as number | null,
+    };
   }
   const p = chart.planets.find((x) => x.body === point);
   if (!p) return null;
-  return { zodiac: p.zodiac, house: p.house?.number ?? null, retrograde: p.retrograde, speed: p.speed };
+  return {
+    zodiac: p.zodiac,
+    house: p.house?.number ?? null,
+    retrograde: p.retrograde,
+    speed: p.speed,
+  };
 }
 
 /** Returns null when the point cannot be placed (an angle without a birth time). Never guesses. */
-export function composeLearnPanel(chart: NatalChart, point: PointId): LearnPanel | null {
+export function composeLearnPanel(
+  chart: NatalChart,
+  point: PointId,
+): LearnPanel | null {
   const pos = pointPosition(chart, point);
   if (!pos) return null;
   const sign = pos.zodiac.sign;
@@ -110,17 +146,28 @@ export function composeLearnPanel(chart: NatalChart, point: PointId): LearnPanel
     key: "point",
     heading: `What ${the(point)} represents`,
     layer: "tradition",
-    paragraphs: [`Its function: ${t.fn}.`, point === "ascendant" || point === "midheaven" ? ANGLE_REPRESENTS[point] : PLANETS[point].represents],
+    paragraphs: [
+      `Its function: ${t.fn}.`,
+      point === "ascendant" || point === "midheaven"
+        ? ANGLE_REPRESENTS[point]
+        : PLANETS[point].represents,
+    ],
   });
 
   sections.push({
     key: "sign",
     heading: `What ${sign} represents`,
     layer: "tradition",
-    paragraphs: [st.principle, se.essence, `${ELEMENT_NOTE[se.element]} ${MODE_NOTE[se.mode]}`],
+    paragraphs: [
+      st.principle,
+      se.essence,
+      `${ELEMENT_NOTE[se.element]} ${MODE_NOTE[se.mode]}`,
+    ],
   });
 
-  const houseClause = house ? `, mostly in the area of ${HOUSE_MEANING[house].theme}` : "";
+  const houseClause = house
+    ? `, mostly in the area of ${HOUSE_MEANING[house].theme}`
+    : "";
   sections.push({
     key: "combine",
     heading: "How astrologers combine the symbols",
@@ -137,12 +184,19 @@ export function composeLearnPanel(chart: NatalChart, point: PointId): LearnPanel
     heading: "What the house contributes",
     layer: house ? "tradition" : "astronomy",
     paragraphs: house
-      ? [`House ${house}: ${HOUSE_MEANING[house].theme}. It covers ${HOUSE_MEANING[house].explain}.`, HOUSE_TEACHING[house].derivation]
-      : ["Houses need an exact birth time and place: they are measured from the horizon at that minute. With no reliable time, leave the house out rather than guess."],
+      ? [
+          `House ${house}: ${HOUSE_MEANING[house].theme}. It covers ${HOUSE_MEANING[house].explain}.`,
+          HOUSE_TEACHING[house].derivation,
+        ]
+      : [
+          "Houses need an exact birth time and place: they are measured from the horizon at that minute. With no reliable time, leave the house out rather than guess.",
+        ],
   });
 
   if (point !== "ascendant" && point !== "midheaven") {
-    const asps = chart.aspects.filter((a) => a.bodies.includes(point)).slice(0, 4);
+    const asps = chart.aspects
+      .filter((a) => a.bodies.includes(point))
+      .slice(0, 4);
     sections.push({
       key: "aspects",
       heading: "What the aspects contribute",
@@ -153,7 +207,9 @@ export function composeLearnPanel(chart: NatalChart, point: PointId): LearnPanel
             const at = ASPECT_TEACHING[a.name as AspectName];
             return `${cap(a.name)} ${BODY_INFO[other].name} (${a.orb.toFixed(1)}° orb): ${POINT_TEACHING[other].fn} joins in. ${at.derivation} ${at.clientLanguage}`;
           })
-        : [`No major aspects within orb: ${the(point)} works fairly independently of the other functions. Tradition reads an unaspected planet as either very pure or hard to integrate.`],
+        : [
+            `No major aspects within orb: ${the(point)} works fairly independently of the other functions. Tradition reads an unaspected planet as either very pure or hard to integrate.`,
+          ],
     });
   }
 
@@ -161,14 +217,21 @@ export function composeLearnPanel(chart: NatalChart, point: PointId): LearnPanel
     key: "communicate",
     heading: "How to say it to a client",
     layer: "practice",
-    items: [...t.communicate.map((s) => s.replace(/\{sign\}/g, sign)), st.clientLanguage],
+    items: [
+      ...t.communicate.map((s) => s.replace(/\{sign\}/g, sign)),
+      st.clientLanguage,
+    ],
   });
 
   sections.push({
     key: "questions",
     heading: "Questions to ask",
     layer: "practice",
-    items: [...t.questions.slice(0, 3), ...st.questions, ...(house ? HOUSE_TEACHING[house].questions.slice(0, 1) : [])],
+    items: [
+      ...t.questions.slice(0, 3),
+      ...st.questions,
+      ...(house ? HOUSE_TEACHING[house].questions.slice(0, 1) : []),
+    ],
   });
 
   sections.push({
@@ -185,11 +248,20 @@ export function composeLearnPanel(chart: NatalChart, point: PointId): LearnPanel
     items: [
       `1. Name the function in your own words: what does ${the(point)} do?`,
       `2. Name the style from first principles: ${se.element} (${se.element === "Fire" ? "act" : se.element === "Earth" ? "make real" : se.element === "Air" ? "think and relate" : "feel"}) + ${se.mode} (${se.mode === "Cardinal" ? "start" : se.mode === "Fixed" ? "sustain" : "adapt"}). Ruler: ${se.ruler}.`,
-      house ? `3. Name the arena: house ${house}, ${HOUSE_MEANING[house].theme}.` : "3. No house: the birth time is unknown.",
+      house
+        ? `3. Name the arena: house ${house}, ${HOUSE_MEANING[house].theme}.`
+        : "3. No house: the birth time is unknown.",
       "4. Write one sentence joining 1 to 3, then soften it into a question.",
       "5. Check it against one aspect and the Big Three. Keep, adjust or drop it.",
     ],
   });
 
-  return { point, sign, house, title, position: formatZodiacPosition(pos.zodiac, false), sections };
+  return {
+    point,
+    sign,
+    house,
+    title,
+    position: formatZodiacPosition(pos.zodiac, false),
+    sections,
+  };
 }

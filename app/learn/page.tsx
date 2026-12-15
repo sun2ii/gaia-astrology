@@ -1,76 +1,28 @@
-import Link from "next/link";
-import { LearnShell } from "@/components/LearnShell";
-import { STARS } from "@/lib/catalog/stars";
-import { CONCEPTS, STAR_CONCEPTS } from "@/lib/learn/concepts";
-import { PLANETS, PLANET_ORDER } from "@/lib/learn/planets";
-import { SIGNS, SIGN_ORDER } from "@/lib/learn/signs";
+import { PracticeNav } from "@/components/practice/PracticeChrome";
+import { LearnAtlas } from "@/components/practice/LearnAtlas";
+import { buildAtlas } from "@/lib/learn/atlas";
 
-export const metadata = { title: "Learn" };
+export const metadata = {
+  title: "Learn",
+  description:
+    "The astrology reference: planets, signs, houses, aspects, elements, the Chinese zodiac and the words, one at a time.",
+};
 
+/** The reference. Tabs for each kind of thing; one item in focus at a time. */
 export default function LearnIndex() {
+  const tabs = buildAtlas();
   return (
-    <LearnShell>
-      <p className="eyebrow">LEARN</p>
-      <h1>The words, one at a time</h1>
-      <p className="lede">
-        Reference pages for everything the chart can show you. Start with the concepts if the vocabulary is new; go to a sign or a
-        planet when one of yours catches your eye; use a placement page (&ldquo;Moon in Virgo&rdquo;) for the combination.
-      </p>
-
-      <h2>Concepts</h2>
-      <ul className="learn-list">
-        {CONCEPTS.map((c) => (
-          <li key={c.slug}>
-            <Link href={`/learn/concepts/${c.slug}`}>{c.title}</Link>
-            <span className="muted"> — {c.summary}</span>
-          </li>
-        ))}
-      </ul>
-
-      <h2>The stars themselves</h2>
-      <p className="muted">
-        <Link href="/learn/stars">Every star the app knows</Link> — all {STARS.length} of them, searchable, each with its distance, its kind, when to see
-        it, and the story of its name.
-      </p>
-      <ul className="learn-list">
-        {STAR_CONCEPTS.map((c) => (
-          <li key={c.slug}>
-            <Link href={`/learn/concepts/${c.slug}`}>{c.title}</Link>
-            <span className="muted"> — {c.summary}</span>
-          </li>
-        ))}
-      </ul>
-
-      <h2>The twelve signs</h2>
-      <ul className="learn-grid">
-        {SIGN_ORDER.map((s) => (
-          <li key={s}>
-            <Link href={`/learn/signs/${s.toLowerCase()}`}>
-              <span className="learn-glyph">{SIGNS[s].symbol}</span> {s}
-            </Link>
-            <span className="muted">{SIGNS[s].dates}</span>
-          </li>
-        ))}
-      </ul>
-
-      <h2>The Sun, Moon and planets</h2>
-      <ul className="learn-grid">
-        {PLANET_ORDER.map((p) => (
-          <li key={p}>
-            <Link href={`/learn/planets/${p}`}>
-              <span className="learn-glyph">{PLANETS[p].symbol}</span> {PLANETS[p].name}
-            </Link>
-            <span className="muted">{PLANETS[p].keywords.slice(0, 3).join(" · ")}</span>
-          </li>
-        ))}
-      </ul>
-
-      <h2>Placements</h2>
-      <p className="muted">
-        Every planet in every sign has a page, e.g. <Link href="/learn/placements/moon-in-virgo">Moon in Virgo</Link> or{" "}
-        <Link href="/learn/placements/sun-in-pisces">Sun in Pisces</Link>. From your birth chart, tap a placement&rsquo;s &ldquo;read
-        more&rdquo; to land on its page.
-      </p>
-    </LearnShell>
+    <div className="pr pr-public pr-learn">
+      <PracticeNav />
+      <main className="pr-wrap la-wrap">
+        <header className="la-top">
+          <p className="pr-eyebrow">Learn · The reference</p>
+          <h1 className="pr-h2">
+            One thing <em>at a time.</em>
+          </h1>
+        </header>
+        <LearnAtlas tabs={tabs} />
+      </main>
+    </div>
   );
 }

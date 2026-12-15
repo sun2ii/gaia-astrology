@@ -339,7 +339,7 @@
 .pr-triad li::before {
   content: "0" counter(triad);
   margin-right: 0.9rem;
-  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--sans);
   font-size: 0.7rem;
   letter-spacing: 0.14em;
   color: var(--gold);
@@ -495,7 +495,7 @@
   }
 
   .wheel-sign.el-air {
-    --el: #cfe0ff;
+    --el: #f4f1ea;
   }
 
   .wheel-sign.el-water {
@@ -538,7 +538,7 @@
 .pc {
   --fire: #ff8a6a;
   --earth: #9ad17f;
-  --air: #cfe0ff;
+  --air: #f4f1ea;
   --water: #6fb8ff;
   display: grid;
   gap: 0.55rem;
@@ -584,7 +584,7 @@
 
 .pc-in {
   margin: 0 0.15rem;
-  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--sans);
   font-size: 0.7rem;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -597,7 +597,7 @@
   padding: 0.15rem 0.55rem;
   border: 1px solid var(--hair);
   border-radius: 999px;
-  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--sans);
   font-size: 0.7rem;
   color: var(--ink-2);
 }
@@ -818,7 +818,7 @@
 .sr-block h3,
 .sr-how summary {
   margin: 0 0 0.6rem;
-  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--sans);
   font-size: 0.7rem;
   font-weight: 600;
   letter-spacing: 0.18em;
@@ -936,7 +936,7 @@
 .sr-question span {
   display: block;
   margin-bottom: 0.3rem;
-  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--sans);
   font-size: 0.68rem;
   letter-spacing: 0.18em;
   text-transform: uppercase;
@@ -1368,7 +1368,7 @@
 .sr {
   --fire: #ff8a6a;
   --earth: #9ad17f;
-  --air: #cfe0ff;
+  --air: #f4f1ea;
   --water: #6fb8ff;
 }
 
@@ -1529,7 +1529,7 @@
 .ss-takeaway span {
   display: block;
   margin-bottom: 0.2rem;
-  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--sans);
   font-size: 0.66rem;
   letter-spacing: 0.18em;
   text-transform: uppercase;
@@ -1803,7 +1803,7 @@
 
 .lg-group h3 small {
   margin-left: 0.4rem;
-  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--sans);
   font-size: 0.7rem;
   color: var(--muted);
 }
@@ -2125,7 +2125,7 @@
 }
 
 .sr-detail strong small {
-  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--sans);
   font-size: 0.68rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -2203,6 +2203,477 @@
   }
 }
 
+/* ---------- Studio: session guide (one page for the practitioner) ---------- */
+
+.sg {
+  width: min(58rem, 100%);
+  margin: 0 auto;
+  padding: 2rem 1.25rem 4rem;
+}
+
+.sg-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 15rem;
+  gap: 2rem;
+  align-items: center;
+  margin-bottom: 1.5rem;
+}
+
+.sg-head h1 {
+  margin: 0.2rem 0 0.6rem;
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 2.2rem;
+}
+
+.sg-line {
+  margin: 0 0 0.75rem;
+  font-family: var(--serif);
+  font-size: 1.3rem;
+  line-height: 1.4;
+  color: var(--text);
+}
+
+.sg section {
+  margin-top: 1.75rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--hair);
+}
+
+.sg h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0 0 0.9rem;
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 1.35rem;
+}
+
+.sg h2 span {
+  display: inline-grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border: 1px solid var(--gold-dim);
+  border-radius: 50%;
+  font-family: var(--sans);
+  font-size: 0.8rem;
+  color: var(--gold);
+}
+
+.sg small {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.sg-answers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.sg-answers > div {
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--hair);
+  border-radius: 10px;
+  background: rgba(16, 20, 31, 0.6);
+}
+
+.sg-answers dt {
+  font-size: 0.74rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.sg-answers dd {
+  margin: 0.3rem 0 0;
+  font-size: 1rem;
+  line-height: 1.45;
+  color: var(--text);
+}
+
+.sg-sub {
+  margin: 0 0 0.6rem;
+  font-size: 1.05rem;
+  color: var(--text);
+}
+
+.sg-sub small {
+  display: inline;
+  margin-left: 0.4rem;
+}
+
+.sg-list {
+  margin: 0;
+  padding-left: 1.1rem;
+  color: var(--ink-2);
+  line-height: 1.55;
+}
+
+.sg-list li + li {
+  margin-top: 0.45rem;
+}
+
+.sg-questions {
+  margin: 0;
+  padding-left: 1.3rem;
+}
+
+.sg-questions li {
+  padding-left: 0.3rem;
+}
+
+.sg-questions li + li {
+  margin-top: 1rem;
+}
+
+.sg-questions strong {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 1.15rem;
+  color: var(--text);
+}
+
+.sg-questions p {
+  margin: 0.25rem 0 0;
+  color: var(--ink-2);
+  line-height: 1.5;
+}
+
+.sg-questions em {
+  font-style: normal;
+  color: var(--gold);
+}
+
+@media (max-width: 720px) {
+  .sg-head,
+  .sg-answers {
+    grid-template-columns: 1fr;
+  }
+
+  .sg-head .wheel {
+    max-width: 14rem;
+    margin: 0 auto;
+  }
+}
+
+@media print {
+  .sg {
+    color: #000;
+    padding: 0;
+  }
+
+  .sg-answers > div {
+    background: none;
+  }
+}
+
+/* Studio client page: the guide first, everything else folded away. */
+.sg.inline {
+  width: 100%;
+  padding: 0;
+}
+
+.sg.inline .sg-head {
+  margin-bottom: 0.5rem;
+}
+
+.sg-houses {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+.sg-houses li {
+  display: flex;
+  gap: 0.6rem;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--hair);
+  border-radius: 10px;
+  background: rgba(176, 156, 255, 0.07);
+}
+
+.sg-houses li.strong {
+  border-color: var(--gold-dim);
+  background: rgba(255, 210, 122, 0.08);
+}
+
+.sg-houses li.quiet {
+  background: none;
+  opacity: 0.7;
+}
+
+.sg-houses .hi {
+  flex: none;
+  width: 1.3rem;
+  height: 1.3rem;
+  margin-top: 0.1rem;
+  color: #cfc4ff;
+}
+
+.sg-houses li.strong .hi {
+  color: var(--gold);
+}
+
+.sg-houses strong {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.sg-houses em {
+  margin-left: 0.3rem;
+  font-style: normal;
+  font-weight: 400;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.sg-houses p {
+  margin: 0.1rem 0 0;
+  font-size: 0.88rem;
+  color: var(--ink-2);
+}
+
+.st-fold {
+  margin-bottom: 1rem;
+}
+
+.st-fold > summary {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  padding: 0.85rem 1.1rem;
+  border: 1px solid var(--hair);
+  border-radius: 12px;
+  background: rgba(16, 20, 31, 0.7);
+  font-family: var(--serif);
+  font-size: 1.1rem;
+  color: var(--text);
+  cursor: pointer;
+  list-style: none;
+}
+
+.st-fold > summary::-webkit-details-marker {
+  display: none;
+}
+
+.st-fold > summary::before {
+  content: "+";
+  width: 0.8rem;
+  color: var(--gold);
+  font-family: var(--sans);
+}
+
+.st-fold[open] > summary::before {
+  content: "−";
+}
+
+.st-fold > summary span {
+  font-family: var(--sans);
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.st-fold[open] > summary {
+  margin-bottom: 0.75rem;
+}
+
+.st-records {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 1.25rem;
+  align-items: start;
+}
+
+@media (max-width: 860px) {
+  .sg-houses {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .st-records {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Studio screen-share view: the sample layout with a slim bar instead of the public nav. */
+.present-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.6rem clamp(1rem, 3vw, 2rem);
+  border-bottom: 1px solid var(--hair);
+}
+
+.present-note {
+  margin: 0.6rem 0 0 0.6rem;
+  font-size: 0.72rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+/* Client report: answers first. */
+.print-only {
+  display: none;
+}
+
+.rep-lead {
+  font-family: var(--serif);
+  font-size: 1.3rem;
+  line-height: 1.45;
+}
+
+.rep-answers,
+.rep-houses {
+  margin-top: 1rem;
+}
+
+.rep-note-edit {
+  width: 100%;
+  margin-bottom: 0.75rem;
+}
+
+@media print {
+  .print-only {
+    display: block;
+  }
+
+  .rep .sg-answers > div,
+  .rep .sg-houses li {
+    background: none;
+    border-color: #ccc;
+    break-inside: avoid;
+  }
+
+  .rep .sg-answers dt,
+  .rep .sg-houses strong,
+  .rep .sg-houses .hi {
+    color: #000;
+  }
+
+  .rep .sg-answers dd,
+  .rep .sg-houses p,
+  .rep .sg-houses small,
+  .rep .sg-answers small {
+    color: #222;
+  }
+}
+
+/* Session guide extras: Chinese zodiac, places, compare. */
+.sg-cz {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+}
+
+.sg-cz-glyph {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 3.4rem;
+  height: 3.4rem;
+  border: 1px solid var(--gold-dim);
+  border-radius: 12px;
+  font-size: 1.9rem;
+  color: var(--gold);
+}
+
+.sg-place-themes {
+  list-style: none;
+  margin: 0 0 0.9rem;
+  padding: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+
+.sg-place-themes li {
+  display: grid;
+  grid-template-columns: 13rem 1fr;
+  gap: 0.1rem 1rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--hair);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.sg-place-themes li.on {
+  border-color: var(--gold-dim);
+  background: rgba(255, 210, 122, 0.07);
+}
+
+.sg-place-themes strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.sg-place-themes span {
+  color: var(--ink-2);
+}
+
+.sg-place-themes small {
+  grid-column: 2;
+  margin: 0;
+}
+
+.sg-city {
+  position: relative;
+  margin-top: 0.9rem;
+  max-width: 34rem;
+}
+
+.sg-city-result {
+  margin-top: 0.6rem;
+}
+
+.sg-compare select {
+  min-width: 16rem;
+}
+
+@media (max-width: 720px) {
+  .sg-place-themes li {
+    grid-template-columns: 1fr;
+  }
+
+  .sg-place-themes small {
+    grid-column: 1;
+  }
+}
+
+.ss-book {
+  display: inline-block;
+  margin-top: 0.75rem;
+  color: var(--gold);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Sample / screen-share on phones: one column, nothing wider than the screen. */
+@media (max-width: 1023px) {
+  .sr-body {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .sr-body > *,
+  .lg {
+    min-width: 0;
+  }
+}
+
+@media (max-width: 600px) {
+  .lg {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* ---------- "What you leave with": outcomes list and the report cover ---------- */
 
 .pr-outcomes {
@@ -2266,7 +2737,7 @@
 
 .pr-report-eyebrow {
   margin: 0;
-  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--sans);
   font-size: 0.6rem;
   letter-spacing: 0.22em;
   text-transform: uppercase;
@@ -2282,7 +2753,7 @@
 .pr-report-born,
 .pr-report-three {
   margin: 0.25rem 0 0;
-  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--sans);
   font-size: 0.78rem;
   color: #5c5140;
 }
@@ -2304,7 +2775,7 @@
 .pr-report-contents span {
   display: inline-block;
   width: 2rem;
-  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--sans);
   font-size: 0.68rem;
   color: #8a6a1e;
 }
@@ -2611,7 +3082,7 @@
 }
 
 .pr-brand small {
-  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--sans);
   font-size: 0.68rem;
   letter-spacing: 0.18em;
   text-transform: uppercase;
@@ -2934,7 +3405,7 @@
 }
 
 .pr-amount small {
-  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--sans);
   font-size: 0.9rem;
   color: var(--muted);
   margin-left: 0.4rem;
@@ -2987,7 +3458,7 @@
   right: 0.25rem;
   top: 1rem;
   color: var(--gold);
-  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--sans);
 }
 
 .pr-faq details[open] summary::after {
@@ -3296,7 +3767,7 @@ textarea.st-input {
 .wheel {
   display: block;
   overflow: visible;
-  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--sans);
 }
 
 .wheel-ring {

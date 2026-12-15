@@ -20,13 +20,24 @@ export function LiveSkyWheel() {
   // Until the first tap, the Sun pulses gently to show the wheel can be touched.
   const [touched, setTouched] = useState(false);
 
-  const state = useMemo(() => (now ? getAstrologyState(MANILA, now) : null), [now]);
+  const state = useMemo(
+    () => (now ? getAstrologyState(MANILA, now) : null),
+    [now],
+  );
   // Hovering previews a planet; tapping pins it so it stays after the pointer leaves.
   const [hovered, setHovered] = useState<SolarSystemBodyId | null>(null);
   const shown = hovered ?? selected;
-  const sel = shown && state ? state.planets.find((p) => p.body === shown) : null;
+  const sel =
+    shown && state ? state.planets.find((p) => p.body === shown) : null;
 
-  if (!state || !now) return <div className="pr-hero-visual" aria-hidden="true" style={{ aspectRatio: "1" }} />;
+  if (!state || !now)
+    return (
+      <div
+        className="pr-hero-visual"
+        aria-hidden="true"
+        style={{ aspectRatio: "1" }}
+      />
+    );
   const w = wheelFromState(state);
 
   return (
@@ -34,7 +45,16 @@ export function LiveSkyWheel() {
       <ChartWheel
         {...w}
         hideDegrees
-        highlight={shown ? { bodies: [shown], aspects: state.aspects.filter((a) => a.bodies.includes(shown)).map((a) => a.bodies) } : undefined}
+        highlight={
+          shown
+            ? {
+                bodies: [shown],
+                aspects: state.aspects
+                  .filter((a) => a.bodies.includes(shown))
+                  .map((a) => a.bodies),
+              }
+            : undefined
+        }
         onSelectBody={(id) => {
           setTouched(true);
           setSelected((s) => (s === id ? null : id));
@@ -48,19 +68,22 @@ export function LiveSkyWheel() {
       />
       <p className="pr-hero-caption">
         <strong>The sky right now</strong>, calculated live ·{" "}
-        {now.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
+        {now.toLocaleString(undefined, {
+          dateStyle: "medium",
+          timeStyle: "short",
+        })}
       </p>
-      <div className="pr-sky-readout" aria-live="polite">
+      {/* Only there while a planet is hovered or tapped: a card that floats over the wheel. */}
+      <div className={`pr-sky-readout${sel ? " on" : ""}`} aria-live="polite">
         {sel ? (
           <div key={sel.body} className="pr-sky-readout-in">
-            <PlanetCard body={sel.body} sign={sel.zodiac.sign} retrograde={sel.retrograde} />
+            <PlanetCard
+              body={sel.body}
+              sign={sel.zodiac.sign}
+              retrograde={sel.retrograde}
+            />
           </div>
-        ) : (
-          <p className="pr-sky-hint">
-            <span aria-hidden="true">☉ ☽ ♀ ♂</span>
-            Hover or tap any symbol
-          </p>
-        )}
+        ) : null}
       </div>
     </div>
   );

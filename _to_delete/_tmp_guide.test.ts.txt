@@ -1,0 +1,23 @@
+import { it } from "vitest";
+import { calculateChart } from "@/lib/practice/chart";
+import { buildGuide, guideAsText } from "@/lib/practice/sessionGuide";
+import { getAstrologyState } from "@/lib/astrology/engine";
+import { buildStory } from "@/lib/practice/sampleStory";
+import { buildReading } from "@/lib/practice/reading";
+import { categorizeSynastryThemes, findSynastryAspects } from "@/lib/astrology/synastry";
+const now = new Date("2026-12-15T06:00:00Z");
+const ben = { date: "1991-03-14", time: "17:33", timeKnown: true, timeZone: "Asia/Jakarta", latitude: "-6.2088", longitude: "106.8456", placeLabel: "Jakarta", verified: true };
+const unknown = { ...ben, time: "", timeKnown: false };
+it("guide", () => {
+  for (const [label, b] of [["known", ben], ["unknown+uncertainMoon", unknown]] as const) {
+    const r = calculateChart(b as never);
+    if (!r.ok) { console.log(label, "NOT OK", r.missing); continue; }
+    const today = getAstrologyState(r.birth.location, now);
+    const g = buildGuide({ chart: r.chart, today, name: "Ben Basuni", moonCertain: r.moon.certain, moonSigns: r.moon.certain ? undefined : (r.moon.signs as [string, string]), voice: "you" });
+    console.log("=====", label, "moon certain:", r.moon.certain, "\n", guideAsText(g, "Ben").slice(0, 2600));
+    const steps = buildStory(r.chart, buildReading({ result: r, name: "Ben", now }), "Ben");
+    console.log("story steps:", steps.map((s) => `${s.short}(${s.rows.length})`).join(" "));
+  }
+  const a = calculateChart(ben as never), b = calculateChart({ ...ben, date: "1990-06-15", time: "08:30", timeZone: "Asia/Manila", latitude: "14.6", longitude: "120.98" } as never);
+  if (a.ok && b.ok) console.log("synastry themes:", categorizeSynastryThemes(findSynastryAspects(a.chart.planets, b.chart.planets)).map((t) => `${t.theme}:${t.aspects.length}`).join(" "));
+});

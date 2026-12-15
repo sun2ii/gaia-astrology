@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { ChartLayers } from "@/components/SkyChart";
 import { PLAY_SPEEDS } from "@/lib/time";
@@ -27,13 +26,6 @@ type Props = {
   homeLabel: string;
 };
 
-/** One unit for everything: the speed sets how far ◀ ▶ nudge the clock. */
-function stepFor(speedIndex: number): { ms: number; label: string } {
-  const speed = PLAY_SPEEDS[speedIndex];
-  if (speed.factor === 1) return { ms: 10 * 60_000, label: "10 minutes" };
-  return { ms: speed.factor * 1000, label: speed.label.replace(/ \/ s$/, "") };
-}
-
 type Menu = "layers" | "panels" | "speed" | "view" | null;
 
 /**
@@ -51,7 +43,6 @@ export function Toolbar({
   onTogglePlay,
   speedIndex,
   onSpeedChange,
-  onStep,
   onResetToNow,
   view,
   viewMode,
@@ -60,7 +51,6 @@ export function Toolbar({
 }: Props) {
   const [menu, setMenu] = useState<Menu>(null);
   const root = useRef<HTMLElement>(null);
-  const step = stepFor(speedIndex);
   const toggleMenu = (m: Menu) => setMenu((cur) => (cur === m ? null : m));
 
   // Click outside or Escape closes any open menu.
@@ -81,7 +71,6 @@ export function Toolbar({
   }, [menu]);
 
   const panelOpen = (which: ToolbarDrawer) => drawer === which;
-  const anyPanel = (["stars", "astrology", "birth", "synastry", "astrocartography", "upcoming", "observer", "about"] as const).some(panelOpen);
 
   return (
     <nav className="rail" aria-label="Toolbar" ref={root}>

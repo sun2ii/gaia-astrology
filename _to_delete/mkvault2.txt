@@ -1,0 +1,7 @@
+import { createVaultData } from "@/lib/practice/studio";
+import { SAMPLE_BIRTH } from "@/lib/practice/sample";
+import { createKey, seal } from "@/lib/practice/vault";
+const v = createVaultData();
+v.clients[0] = { ...v.clients[0], birth: SAMPLE_BIRTH };
+(async () => { const o = await createKey("ben1702");
+console.log(JSON.stringify(await seal(v, o))); })();

@@ -31,7 +31,10 @@ export type KeyValueStore = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
 const subtle = () => {
   const s = globalThis.crypto?.subtle;
-  if (!s) throw new Error("This browser cannot encrypt data (Web Crypto unavailable). Use a current browser over https.");
+  if (!s)
+    throw new Error(
+      "This browser cannot encrypt data (Web Crypto unavailable). Use a current browser over https.",
+    );
   return s;
 };
 
@@ -54,8 +57,18 @@ function randomBytes(n: number): Uint8Array<ArrayBuffer> {
   return out;
 }
 
-export async function deriveKey(passphrase: string, salt: Uint8Array<ArrayBuffer>, iterations = PBKDF2_ITERATIONS): Promise<CryptoKey> {
-  const material = await subtle().importKey("raw", new TextEncoder().encode(passphrase), "PBKDF2", false, ["deriveKey"]);
+export async function deriveKey(
+  passphrase: string,
+  salt: Uint8Array<ArrayBuffer>,
+  iterations = PBKDF2_ITERATIONS,
+): Promise<CryptoKey> {
+  const material = await subtle().importKey(
+    "raw",
+    new TextEncoder().encode(passphrase),
+    "PBKDF2",
+    false,
+    ["deriveKey"],
+  );
   return subtle().deriveKey(
     { name: "PBKDF2", hash: "SHA-256", salt, iterations },
     material,
@@ -65,17 +78,33 @@ export async function deriveKey(passphrase: string, salt: Uint8Array<ArrayBuffer
   );
 }
 
-export type OpenVault = { key: CryptoKey; salt: Uint8Array<ArrayBuffer>; iterations: number };
+export type OpenVault = {
+  key: CryptoKey;
+  salt: Uint8Array<ArrayBuffer>;
+  iterations: number;
+};
 
-export async function createKey(passphrase: string, iterations = PBKDF2_ITERATIONS): Promise<OpenVault> {
+export async function createKey(
+  passphrase: string,
+  iterations = PBKDF2_ITERATIONS,
+): Promise<OpenVault> {
   const salt = randomBytes(16);
-  return { key: await deriveKey(passphrase, salt, iterations), salt, iterations };
+  return {
+    key: await deriveKey(passphrase, salt, iterations),
+    salt,
+    iterations,
+  };
 }
 
-export async function seal(data: VaultData, open: OpenVault): Promise<Envelope> {
+export async function seal(
+  data: VaultData,
+  open: OpenVault,
+): Promise<Envelope> {
   const iv = randomBytes(12);
   const plain = new TextEncoder().encode(JSON.stringify(data));
-  const ct = new Uint8Array(await subtle().encrypt({ name: "AES-GCM", iv }, open.key, plain));
+  const ct = new Uint8Array(
+    await subtle().encrypt({ name: "AES-GCM", iv }, open.key, plain),
+  );
   return {
     format: "gaia-vault",
     v: 1,
@@ -94,13 +123,21 @@ export class WrongPassphraseError extends Error {
 }
 
 /** Decrypts an envelope. Throws WrongPassphraseError on a bad passphrase or tampered data. */
-export async function unseal(envelope: Envelope, passphrase: string): Promise<{ data: VaultData; open: OpenVault }> {
-  if (envelope.format !== "gaia-vault" || envelope.v !== 1) throw new Error("Not a Gaia vault file.");
+export async function unseal(
+  envelope: Envelope,
+  passphrase: string,
+): Promise<{ data: VaultData; open: OpenVault }> {
+  if (envelope.format !== "gaia-vault" || envelope.v !== 1)
+    throw new Error("Not a Gaia vault file.");
   const salt = fromBase64(envelope.salt);
   const key = await deriveKey(passphrase, salt, envelope.iterations);
   let plain: ArrayBuffer;
   try {
-    plain = await subtle().decrypt({ name: "AES-GCM", iv: fromBase64(envelope.iv) }, key, fromBase64(envelope.ciphertext));
+    plain = await subtle().decrypt(
+      { name: "AES-GCM", iv: fromBase64(envelope.iv) },
+      key,
+      fromBase64(envelope.ciphertext),
+    );
   } catch {
     throw new WrongPassphraseError();
   }
@@ -111,7 +148,13 @@ export async function unseal(envelope: Envelope, passphrase: string): Promise<{ 
 export function isEnvelope(x: unknown): x is Envelope {
   if (!x || typeof x !== "object") return false;
   const e = x as Record<string, unknown>;
-  return e.format === "gaia-vault" && e.v === 1 && typeof e.salt === "string" && typeof e.iv === "string" && typeof e.ciphertext === "string";
+  return (
+    e.format === "gaia-vault" &&
+    e.v === 1 &&
+    typeof e.salt === "string" &&
+    typeof e.iv === "string" &&
+    typeof e.ciphertext === "string"
+  );
 }
 
 function browserStore(): KeyValueStore | null {
@@ -122,7 +165,9 @@ function browserStore(): KeyValueStore | null {
   }
 }
 
-export function loadEnvelope(store: KeyValueStore | null = browserStore()): Envelope | null {
+export function loadEnvelope(
+  store: KeyValueStore | null = browserStore(),
+): Envelope | null {
   try {
     const raw = store?.getItem(VAULT_KEY);
     if (!raw) return null;
@@ -133,7 +178,10 @@ export function loadEnvelope(store: KeyValueStore | null = browserStore()): Enve
   }
 }
 
-export function saveEnvelope(envelope: Envelope, store: KeyValueStore | null = browserStore()): void {
+export function saveEnvelope(
+  envelope: Envelope,
+  store: KeyValueStore | null = browserStore(),
+): void {
   if (!store) throw new Error("Storage is unavailable in this browser.");
   store.setItem(VAULT_KEY, JSON.stringify(envelope));
 }

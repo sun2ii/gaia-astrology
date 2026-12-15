@@ -1,0 +1,118 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { categorizeSynastryThemes, findSynastryAspects } from "@/lib/astrology/synastry";
+import { GENERATIONAL_NOTE, THEME_INFO, synastryAspectSentence, themeBalance } from "@/lib/astrology/synastryInterpretations";
+import { calculateChart } from "@/lib/practice/chart";
+import { animalMatch, chineseSign } from "@/lib/practice/chineseZodiac";
+import type { Client, VaultData } from "@/lib/practice/types";
+
+const first = (name: string) => name.trim().split(/\s+/)[0] || name;
+
+/**
+ * Synastry: this client's chart against another person's, both kept in the studio.
+ * Grouped into the five relationship themes, plus the Chinese zodiac pairing,
+ * with three questions to ask the two of them.
+ */
+export function Compare({ data, client }: { data: VaultData; client: Client }) {
+  const others = useMemo(
+    () => data.clients.filter((c) => c.id !== client.id).map((c) => ({ c, r: calculateChart(c.birth) })).filter((x) => x.r.ok),
+    [data.clients, client.id],
+  );
+  const [otherId, setOtherId] = useState("");
+  const me = useMemo(() => calculateChart(client.birth), [client.birth]);
+  const pick = others.find((x) => x.c.id === otherId);
+
+  const result = useMemo(() => {
+    if (!pick || !me.ok || !pick.r.ok) return null;
+    const aspects = findSynastryAspects(me.chart.planets, pick.r.chart.planets);
+    const themes = categorizeSynastryThemes(aspects);
+    const match = animalMatch(chineseSign(me.chart.birth.instant).animal, chineseSign(pick.r.chart.birth.instant).animal);
+    const easiest = [...themes].filter((t) => t.aspects.length).sort((a, b) => b.flowing + b.fused - b.tense - (a.flowing + a.fused - a.tense))[0];
+    const hardest = [...themes].filter((t) => t.tense).sort((a, b) => b.tense - a.tense)[0];
+    return { themes, match, easiest, hardest };
+  }, [pick, me]);
+
+  if (!me.ok) return null;
+  const A = first(client.name);
+  const B = pick ? first(pick.c.name) : "";
+
+  return (
+    <div className="sg sg-compare inline">
+      <p className="pr-note" style={{ marginTop: 0 }}>
+        Compatibility (synastry) compares two birth charts planet by planet. The other person needs to be in the studio too: add them as a client with their birth details (they don&rsquo;t need a booking).
+      </p>
+      {others.length ? (
+        <label className="pr-field">
+          <span>Compare {A} with</span>
+          <select value={otherId} onChange={(e) => setOtherId(e.target.value)}>
+            <option value="">Choose a person…</option>
+            {others.map(({ c }) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : (
+        <p className="pr-note">No one else in the studio has complete birth details yet.</p>
+      )}
+
+      {result ? (
+        <>
+          <section>
+            <h2>
+              <span>♡</span> {A} and {B}
+            </h2>
+            <p className="sg-sub">Chinese zodiac: {result.match.text}</p>
+            <dl className="sg-answers">
+              {result.themes.map((t) => (
+                <div key={t.theme}>
+                  <dt>
+                    {THEME_INFO[t.theme].icon} {THEME_INFO[t.theme].title}
+                  </dt>
+                  <dd>
+                    {t.aspects.length ? themeBalance(t) : THEME_INFO[t.theme].empty}
+                    {t.aspects.slice(0, 2).map((x) => (
+                      <small key={`${x.a}-${x.b}`}>{synastryAspectSentence(x, A, B)}</small>
+                    ))}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+          <section>
+            <h2>
+              <span>?</span> Questions for the two of them
+            </h2>
+            <ol className="sg-questions">
+              {result.easiest ? (
+                <li>
+                  <strong>What has always come easily between you?</strong>
+                  <p>
+                    <em>Listen for:</em> {THEME_INFO[result.easiest.theme].title.toLowerCase()}, the smoothest part of this pairing.
+                  </p>
+                </li>
+              ) : null}
+              {result.hardest ? (
+                <li>
+                  <strong>Where do you most often rub each other the wrong way?</strong>
+                  <p>
+                    <em>Listen for:</em> {THEME_INFO[result.hardest.theme].title.toLowerCase()}, where this pairing has the most friction.
+                  </p>
+                </li>
+              ) : null}
+              <li>
+                <strong>What does each of you need from the other that you rarely ask for?</strong>
+                <p>
+                  <em>Listen for:</em> whether each can name the other&rsquo;s need, not only their own.
+                </p>
+              </li>
+            </ol>
+            <p className="pr-note">{GENERATIONAL_NOTE}</p>
+          </section>
+        </>
+      ) : null}
+    </div>
+  );
+}

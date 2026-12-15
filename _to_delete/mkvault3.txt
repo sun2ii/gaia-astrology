@@ -1,0 +1,12 @@
+import { addClient, createVaultData, updateClient } from "@/lib/practice/studio";
+import { SAMPLE_BIRTH } from "@/lib/practice/sample";
+import { createKey, seal } from "@/lib/practice/vault";
+(async () => {
+  let v = createVaultData();
+  v = addClient(v, "Ben Test", "").data;
+  v = addClient(v, "Ana Test", "").data;
+  v = updateClient(v, "001", (c) => ({ ...c, birth: SAMPLE_BIRTH }));
+  v = updateClient(v, "002", (c) => ({ ...c, birth: { ...SAMPLE_BIRTH, date: "1993-07-22", time: "14:30", timeZone: "Asia/Manila", latitude: "14.5995", longitude: "120.9842", placeLabel: "Manila, Philippines" } }));
+  const o = await createKey("ben1702");
+  console.log(JSON.stringify(await seal(v, o)));
+})();

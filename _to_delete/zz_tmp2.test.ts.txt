@@ -1,0 +1,8 @@
+import { test } from "vitest";
+import { placementSentence } from "@/lib/practice/glance";
+test("s", () => {
+  console.log(placementSentence("mars","Gemini",2));
+  console.log(placementSentence("moon","Aquarius",10,"they"));
+  console.log(placementSentence("venus","Aries",12));
+  console.log(placementSentence("sun","Pisces",null));
+});

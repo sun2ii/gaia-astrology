@@ -1,28 +1,52 @@
 import Link from "next/link";
+import { PracticeNav } from "@/components/practice/PracticeChrome";
 
-/** Shared reading layout for the Learn section. Server component. */
-export function LearnShell({ children, crumbs }: { children: React.ReactNode; crumbs?: Array<{ href?: string; label: string }> }) {
+/** Where each section of the reference lives on the /learn tabs page. */
+const TAB_FOR: Record<string, string> = {
+  Planets: "/learn#planets",
+  Signs: "/learn#signs",
+  Concepts: "/learn#words",
+  Placements: "/learn#planets",
+};
+
+/** Shared reading layout for the Learn pages: the Gaia sky, the nav, and one article. Server component. */
+export function LearnShell({
+  children,
+  crumbs,
+}: {
+  children: React.ReactNode;
+  crumbs?: Array<{ href?: string; label: string }>;
+}) {
+  const trail = crumbs ?? [];
   return (
-    <div className="learn">
-      <nav className="learn-nav">
-        <Link href="/sky">← Sky</Link>
-        <Link href="/learn">Learn</Link>
-        {crumbs?.map((c, i) =>
-          c.href ? (
-            <Link key={i} href={c.href}>
-              {c.label}
-            </Link>
-          ) : (
-            <span key={i}>{c.label}</span>
-          ),
-        )}
-      </nav>
-      <article className="learn-article">{children}</article>
+    <div className="pr pr-public pr-doc">
+      <PracticeNav />
+      <main className="pr-wrap">
+        <nav className="pr-crumbs" aria-label="Breadcrumb">
+          <Link href="/learn">← Reference</Link>
+          {trail.map((c, i) => {
+            const href =
+              c.href ?? (i < trail.length - 1 ? TAB_FOR[c.label] : undefined);
+            return href ? (
+              <Link key={i} href={href}>
+                {c.label}
+              </Link>
+            ) : (
+              <span key={i}>{c.label}</span>
+            );
+          })}
+        </nav>
+        <article className="learn-article">{children}</article>
+      </main>
     </div>
   );
 }
 
-export function Sections({ sections }: { sections: Array<{ heading: string; body: string }> }) {
+export function Sections({
+  sections,
+}: {
+  sections: Array<{ heading: string; body: string }>;
+}) {
   return (
     <>
       {sections.map((s) => (

@@ -6,11 +6,18 @@
  *                                        ├─ readable summary (for the inbox)
  *                                        └─ import code "GAIA1.<base64url JSON>" (paste into /studio)
  */
+import { PRACTICE } from "./config";
 import { INTERESTS, type IntakeRequest } from "./types";
 
-export type IntakeDraft = Omit<IntakeRequest, "version" | "consent" | "consentAt" | "submittedAt"> & { consent: boolean };
+export type IntakeDraft = Omit<
+  IntakeRequest,
+  "version" | "consent" | "consentAt" | "submittedAt"
+> & { consent: boolean };
 
-export function emptyIntakeDraft(kind: IntakeRequest["kind"], currentTimeZone: string): IntakeDraft {
+export function emptyIntakeDraft(
+  kind: IntakeRequest["kind"],
+  currentTimeZone: string,
+): IntakeDraft {
   return {
     kind,
     preferredName: "",
@@ -37,28 +44,48 @@ export type IntakeErrors = Partial<Record<keyof IntakeDraft, string>>;
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export function validateIntake(d: IntakeDraft, today: Date = new Date()): IntakeErrors {
+export function validateIntake(
+  d: IntakeDraft,
+  today: Date = new Date(),
+): IntakeErrors {
   const e: IntakeErrors = {};
-  if (!d.preferredName.trim()) e.preferredName = "Please tell Ben what to call you.";
-  if (!EMAIL.test(d.email.trim())) e.email = "Please enter an email address Ben can reply to.";
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(d.birthDate)) e.birthDate = "Please enter your date of birth.";
+  if (!d.preferredName.trim())
+    e.preferredName = "Please tell Ben what to call you.";
+  if (!EMAIL.test(d.email.trim()))
+    e.email = "Please enter an email address Ben can reply to.";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d.birthDate))
+    e.birthDate = "Please enter your date of birth.";
   else {
     const [y, m, day] = d.birthDate.split("-").map(Number);
     const dt = new Date(Date.UTC(y, m - 1, day));
-    if (dt.getUTCMonth() !== m - 1 || y < 1800 || dt.getTime() > today.getTime()) e.birthDate = "That date does not look right.";
+    if (
+      dt.getUTCMonth() !== m - 1 ||
+      y < 1800 ||
+      dt.getTime() > today.getTime()
+    )
+      e.birthDate = "That date does not look right.";
   }
-  if (!d.birthTimeUnknown && !/^\d{2}:\d{2}$/.test(d.birthTime)) e.birthTime = "Enter your birth time, or tick that you don't know it.";
+  if (!d.birthTimeUnknown && !/^\d{2}:\d{2}$/.test(d.birthTime))
+    e.birthTime = "Enter your birth time, or tick that you don't know it.";
   if (!d.birthCity.trim()) e.birthCity = "Which city or town were you born in?";
   if (!d.birthCountry.trim()) e.birthCountry = "Which country?";
   if (!d.currentTimeZone) e.currentTimeZone = "Choose your current time zone.";
   if (!d.availability.trim()) e.availability = "When are you usually free?";
-  if (d.interests.some((i) => !INTERESTS.includes(i))) e.interests = "Unknown interest.";
-  if (d.kind === "founding" && !d.feedbackConsent) e.feedbackConsent = "Founding readings are offered in exchange for honest feedback.";
-  if (!d.consent) e.consent = "Ben needs your consent to use your birth details for your reading.";
+  if (d.interests.some((i) => !INTERESTS.includes(i)))
+    e.interests = "Unknown interest.";
+  if (d.kind === "founding" && !d.feedbackConsent)
+    e.feedbackConsent =
+      "Founding readings are offered in exchange for honest feedback.";
+  if (!d.consent)
+    e.consent =
+      "Ben needs your consent to use your birth details for your reading.";
   return e;
 }
 
-export function finalizeIntake(d: IntakeDraft, now: Date = new Date()): IntakeRequest {
+export function finalizeIntake(
+  d: IntakeDraft,
+  now: Date = new Date(),
+): IntakeRequest {
   const iso = now.toISOString();
   return {
     ...d,
@@ -86,7 +113,8 @@ function b64urlEncode(s: string): string {
 }
 
 function b64urlDecode(s: string): string {
-  const b64 = s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4);
+  const b64 =
+    s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4);
   const bin = atob(b64);
   const bytes = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
@@ -106,8 +134,15 @@ export function parseImportCode(text: string): IntakeRequest | null {
   const m = /GAIA1\.([A-Za-z0-9_\-\s]+?)\.END/.exec(text);
   if (!m) return null;
   try {
-    const req = JSON.parse(b64urlDecode(m[1].replace(/\s+/g, ""))) as IntakeRequest;
-    if (req.version !== 1 || typeof req.preferredName !== "string" || typeof req.birthDate !== "string") return null;
+    const req = JSON.parse(
+      b64urlDecode(m[1].replace(/\s+/g, "")),
+    ) as IntakeRequest;
+    if (
+      req.version !== 1 ||
+      typeof req.preferredName !== "string" ||
+      typeof req.birthDate !== "string"
+    )
+      return null;
     return req;
   } catch {
     return null;
@@ -117,7 +152,7 @@ export function parseImportCode(text: string): IntakeRequest | null {
 /** Human-readable summary for the practitioner's inbox. */
 export function intakeSummary(req: IntakeRequest): string {
   const lines = [
-    `Gaia booking request (${req.kind === "founding" ? "founding-client application" : "paid reading"})`,
+    `Gaia booking request (${req.kind === "founding" ? "founding-client application" : req.kind === "monthly" ? "monthly plan: personal astrologer" : "paid reading"})`,
     "",
     `Name: ${req.preferredName}`,
     `Email: ${req.email}`,
@@ -128,7 +163,20 @@ export function intakeSummary(req: IntakeRequest): string {
     `Interests: ${req.interests.length ? req.interests.join(", ") : "none chosen"}`,
     `Question: ${req.primaryQuestion || "(none)"}`,
   ];
-  if (req.kind === "founding") lines.push(`Why a founding reading: ${req.foundingNote || "(no note)"}`, `Agreed to give feedback: ${req.feedbackConsent ? "yes" : "no"}`);
-  lines.push(`Consent to process birth details: given ${req.consentAt}`, "", "Studio import code (paste into Gaia Studio → Add a request):", toImportCode(req));
+  if (req.referral)
+    lines.push(
+      `Referred by: ${req.referral} (first reading ${PRACTICE.referral.firstReadingPrice})`,
+    );
+  if (req.kind === "founding")
+    lines.push(
+      `Why a founding reading: ${req.foundingNote || "(no note)"}`,
+      `Agreed to give feedback: ${req.feedbackConsent ? "yes" : "no"}`,
+    );
+  lines.push(
+    `Consent to process birth details: given ${req.consentAt}`,
+    "",
+    "Studio import code (paste into Gaia Studio → Add a request):",
+    toImportCode(req),
+  );
   return lines.join("\n");
 }
