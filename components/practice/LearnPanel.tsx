@@ -2,7 +2,11 @@
 
 import { useMemo } from "react";
 import type { NatalChart } from "@/lib/astrology/natal";
-import { LAYER_LABEL, composeLearnPanel, type Layer } from "@/lib/practice/learn";
+import {
+  LAYER_LABEL,
+  composeLearnPanel,
+  type Layer,
+} from "@/lib/practice/learn";
 import type { PointId } from "@/lib/practice/teaching";
 
 export function LayerTag({ layer }: { layer: Layer }) {
@@ -21,9 +25,21 @@ export function LayerLegend() {
 }
 
 /** Learn Mode for one placement: derivation from first principles, layer by layer. */
-export function LearnPanel({ chart, point }: { chart: NatalChart; point: PointId }) {
+export function LearnPanel({
+  chart,
+  point,
+}: {
+  chart: NatalChart;
+  point: PointId;
+}) {
   const panel = useMemo(() => composeLearnPanel(chart, point), [chart, point]);
-  if (!panel) return <div className="lp pr-note">This point needs an exact birth time; it is not calculated, so there is nothing to learn from yet.</div>;
+  if (!panel)
+    return (
+      <div className="lp pr-note">
+        This point needs an exact birth time; it is not calculated, so there is
+        nothing to learn from yet.
+      </div>
+    );
   return (
     <div className="lp">
       {panel.sections.map((s) => (
@@ -31,7 +47,9 @@ export function LearnPanel({ chart, point }: { chart: NatalChart; point: PointId
           <h4>
             {s.heading} <LayerTag layer={s.layer} />
           </h4>
-          {s.paragraphs?.map((p, i) => <p key={i}>{p}</p>)}
+          {s.paragraphs?.map((p, i) => (
+            <p key={i}>{p}</p>
+          ))}
           {s.items ? (
             <ul>
               {s.items.map((it, i) => (

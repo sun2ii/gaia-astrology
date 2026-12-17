@@ -22,6 +22,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   ];
   return [
     { url: url("/"), priority: 1 },
+    { url: url("/birth-chart"), priority: 0.95 },
     { url: url("/sky"), priority: 0.9 },
     { url: url("/readings/book"), priority: 0.8 },
     { url: url("/readings/sample"), priority: 0.7 },

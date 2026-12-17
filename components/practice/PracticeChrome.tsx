@@ -48,16 +48,19 @@ export function PracticeNav({ cta = true }: { cta?: boolean }) {
         <div className="pr-wrap">
           <Link href="/" className="pr-brand">
             <GaiaMark />
-            Gaia<small>Readings · B1702</small>
+            Gaia<small>A universe within you</small>
           </Link>
           <nav className="pr-links" aria-label="Readings">
-            <Link href="/#how" className="hide-sm">
-              How it works
+            <Link href="/birth-chart">Your sky</Link>
+            <Link href="/#reading" className="hide-sm">
+              Readings
             </Link>
             <Link href="/#pricing" className="hide-sm">
               Pricing
             </Link>
-            <Link href="/sky">Live sky</Link>
+            <Link href="/sky" className="hide-sm">
+              Live sky
+            </Link>
             {cta ? (
               <Link href="/readings/book" className="pr-cta small">
                 Book
@@ -78,7 +81,7 @@ export function PracticeFooter() {
           <GaiaMark size={18} />
           <span>
             {PRACTICE.brand} · {PRACTICE.tagline} Founded by {PRACTICE.founder}.
-            <small>A Binary 1702 practice · Calculated from the real sky</small>
+            <small>Built by Binary 1702</small>
           </span>
         </span>
         <span>

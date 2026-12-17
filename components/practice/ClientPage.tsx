@@ -11,7 +11,11 @@ import { StudioShell } from "./StudioShell";
 const useQueryId = () => useSearchParams().get("id") ?? "";
 
 export function ClientPage({ id }: { id: string }) {
-  return <StudioShell>{(data) => <ClientWorkspace data={data} id={id} />}</StudioShell>;
+  return (
+    <StudioShell>
+      {(data) => <ClientWorkspace data={data} id={id} />}
+    </StudioShell>
+  );
 }
 
 export function ClientPageFromQuery() {
@@ -20,15 +24,25 @@ export function ClientPageFromQuery() {
 
 export function PresentPage() {
   const id = useQueryId();
-  return <StudioShell bare>{(data) => <Presentation data={data} id={id} />}</StudioShell>;
+  return (
+    <StudioShell bare>
+      {(data) => <Presentation data={data} id={id} />}
+    </StudioShell>
+  );
 }
 
 export function ReportPage() {
   const id = useQueryId();
-  return <StudioShell bare>{(data) => <Report data={data} id={id} />}</StudioShell>;
+  return (
+    <StudioShell bare>{(data) => <Report data={data} id={id} />}</StudioShell>
+  );
 }
 
 export function GuidePage() {
   const id = useQueryId();
-  return <StudioShell bare>{(data) => <SessionGuide data={data} id={id} />}</StudioShell>;
+  return (
+    <StudioShell bare>
+      {(data) => <SessionGuide data={data} id={id} />}
+    </StudioShell>
+  );
 }

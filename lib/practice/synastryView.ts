@@ -57,7 +57,7 @@ export const TONE_INFO: Record<
 };
 
 /** What the angle does between two people, as the end of a sentence. */
-const ANGLE_PHRASE: Record<string, string> = {
+export const ANGLE_PHRASE: Record<string, string> = {
   conjunction: "blend into one",
   trine: "flow easily together",
   sextile: "help each other when you make the effort",

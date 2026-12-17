@@ -8,7 +8,15 @@ import { SIGN_GLYPH } from "@/lib/practice/glyphs";
  * coloured keyword bullets. The planet's bullets are in that planet's own colour (the same one
  * it has on the chart); the sign's bullets take the colour of its element (fire, earth, air, water).
  */
-export function PlanetCard({ body, sign, retrograde }: { body: SolarSystemBodyId; sign: ZodiacSign; retrograde?: boolean }) {
+export function PlanetCard({
+  body,
+  sign,
+  retrograde,
+}: {
+  body: SolarSystemBodyId;
+  sign: ZodiacSign;
+  retrograde?: boolean;
+}) {
   const name = BODY_INFO[body].name;
   const s = SIGN_MEANING[sign];
   return (
@@ -20,7 +28,10 @@ export function PlanetCard({ body, sign, retrograde }: { body: SolarSystemBodyId
         <span className={`pc-glyph el-${s.element}`}>{SIGN_GLYPH[sign]}</span>
         <strong>{sign}</strong>
         {retrograde ? (
-          <span className="pc-tag" title="Seen from Earth it currently appears to drift backwards. Astrologers call this retrograde.">
+          <span
+            className="pc-tag"
+            title="Seen from Earth it currently appears to drift backwards. Astrologers call this retrograde."
+          >
             ℞ backwards
           </span>
         ) : null}

@@ -1,7 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { openNotesChannel, type NotesMessage, type PresenterState } from "./notesChannel";
+import {
+  openNotesChannel,
+  type NotesMessage,
+  type PresenterState,
+} from "./notesChannel";
 
 /**
  * The practitioner's private view during a reading. Holds nothing of its own:
@@ -36,14 +40,22 @@ export function NotesWindow() {
     };
   }, []);
 
-  const go = (i: number) => ch.current?.postMessage({ type: "go", index: i } satisfies NotesMessage);
+  const go = (i: number) =>
+    ch.current?.postMessage({ type: "go", index: i } satisfies NotesMessage);
 
   if (!state) {
     return (
       <div className="pr notes-win">
         <p className="pr-eyebrow">Presenter notes · private</p>
-        <h1>{ended ? "The presentation was closed." : "Waiting for a presentation…"}</h1>
-        <p className="pr-note">Open a client&rsquo;s reading in presentation mode in another window of this browser. Do not share this window.</p>
+        <h1>
+          {ended
+            ? "The presentation was closed."
+            : "Waiting for a presentation…"}
+        </h1>
+        <p className="pr-note">
+          Open a client&rsquo;s reading in presentation mode in another window
+          of this browser. Do not share this window.
+        </p>
       </div>
     );
   }
@@ -54,7 +66,9 @@ export function NotesWindow() {
 
   return (
     <div className="pr notes-win">
-      <p className="pr-eyebrow">Presenter notes · private · do not share this window</p>
+      <p className="pr-eyebrow">
+        Presenter notes · private · do not share this window
+      </p>
       <div className="st-inline" style={{ justifyContent: "space-between" }}>
         <span className="pr-note">
           {state.clientName} · {state.short ? "30-minute path" : "full reading"}
@@ -66,19 +80,40 @@ export function NotesWindow() {
       <h1 style={{ marginTop: "0.75rem" }}>
         {state.index + 1}/{state.total} · {state.title}
       </h1>
-      {state.nextTitle ? <p className="pr-note">Next: {state.nextTitle}</p> : <p className="pr-note">Last chapter</p>}
+      {state.nextTitle ? (
+        <p className="pr-note">Next: {state.nextTitle}</p>
+      ) : (
+        <p className="pr-note">Last chapter</p>
+      )}
 
       <div className="st-inline" style={{ margin: "1rem 0" }}>
-        <button type="button" className="pr-btn small" onClick={() => go(state.index - 1)} disabled={state.index === 0}>
+        <button
+          type="button"
+          className="pr-btn small"
+          onClick={() => go(state.index - 1)}
+          disabled={state.index === 0}
+        >
           ← Previous
         </button>
-        <button type="button" className="pr-cta small" onClick={() => go(state.index + 1)} disabled={state.index >= state.total - 1}>
+        <button
+          type="button"
+          className="pr-cta small"
+          onClick={() => go(state.index + 1)}
+          disabled={state.index >= state.total - 1}
+        >
           Next →
         </button>
       </div>
 
       <h3 className="pr-h3">Talking points</h3>
-      <div className="private">{state.notes || <span className="pr-note">No notes for this chapter. Add them in the client&rsquo;s Reading preparation.</span>}</div>
+      <div className="private">
+        {state.notes || (
+          <span className="pr-note">
+            No notes for this chapter. Add them in the client&rsquo;s Reading
+            preparation.
+          </span>
+        )}
+      </div>
 
       <h3 className="pr-h3" style={{ marginTop: "1.25rem" }}>
         On screen, the question

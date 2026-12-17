@@ -7,15 +7,20 @@ const TAB_FOR: Record<string, string> = {
   Signs: "/learn#signs",
   Concepts: "/learn#words",
   Placements: "/learn#planets",
+  Houses: "/learn#houses",
+  Points: "/learn#planets",
 };
 
 /** Shared reading layout for the Learn pages: the Gaia sky, the nav, and one article. Server component. */
 export function LearnShell({
   children,
   crumbs,
+  wide = false,
 }: {
   children: React.ReactNode;
   crumbs?: Array<{ href?: string; label: string }>;
+  /** The deep pages use the full width (lists and tabs), not a reading column. */
+  wide?: boolean;
 }) {
   const trail = crumbs ?? [];
   return (
@@ -36,7 +41,9 @@ export function LearnShell({
             );
           })}
         </nav>
-        <article className="learn-article">{children}</article>
+        <article className={`learn-article${wide ? " dp" : ""}`}>
+          {children}
+        </article>
       </main>
     </div>
   );

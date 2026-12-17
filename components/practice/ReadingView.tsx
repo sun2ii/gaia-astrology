@@ -19,9 +19,16 @@ type Props = {
  */
 export function ReadingView({ chapter, wheel, variant = "stage" }: Props) {
   return (
-    <div className={variant === "stage" ? "pres-stage" : "pr-grid-2"} style={variant === "inline" ? { alignItems: "center" } : undefined}>
+    <div
+      className={variant === "stage" ? "pres-stage" : "pr-grid-2"}
+      style={variant === "inline" ? { alignItems: "center" } : undefined}
+    >
       <div className="pres-visual">
-        <ChartWheel {...wheel} highlight={chapter.highlight} label={`Chart highlighting ${chapter.title}`} />
+        <ChartWheel
+          {...wheel}
+          highlight={chapter.highlight}
+          label={`Chart highlighting ${chapter.title}`}
+        />
       </div>
       <div className="pres-text">
         <div className="pres-num">{chapter.number}</div>
@@ -80,11 +87,28 @@ function FactRow({ label, value }: { label: string; value: string }) {
   );
 }
 
-export function ChapterDots({ chapters, index, onGo, all }: { chapters: Chapter[]; index: number; onGo: (i: number) => void; all?: Chapter[] }) {
+export function ChapterDots({
+  chapters,
+  index,
+  onGo,
+  all,
+}: {
+  chapters: Chapter[];
+  index: number;
+  onGo: (i: number) => void;
+  all?: Chapter[];
+}) {
   return (
     <nav className="pres-dots" aria-label="Chapters">
       {chapters.map((c, i) => (
-        <button key={c.id} type="button" className={`${i === index ? "on" : ""}${c.available ? "" : " off"}`} onClick={() => onGo(i)} title={c.title} aria-current={i === index ? "step" : undefined}>
+        <button
+          key={c.id}
+          type="button"
+          className={`${i === index ? "on" : ""}${c.available ? "" : " off"}`}
+          onClick={() => onGo(i)}
+          title={c.title}
+          aria-current={i === index ? "step" : undefined}
+        >
           {all ? all.indexOf(c) + 1 : i + 1}
         </button>
       ))}

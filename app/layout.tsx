@@ -3,6 +3,7 @@ import "./globals.css";
 import "./toolbar.css";
 import "./practice.css";
 import "./cosmos.css";
+import "./discover.css";
 import { SITE_URL } from "@/lib/config/site";
 
 export const metadata: Metadata = {

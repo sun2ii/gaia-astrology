@@ -1,0 +1,12 @@
+▲ Next.js 16.3.4 (Turbopack)
+- Environments: .env.local
+✓ Running next.config.ts took 177ms
+
+> Build error occurred
+Error: EPERM: operation not permitted, unlink '/sessions/rcw-01aubleckjepy2khuar7ynbh/mnt/gaia/.next/BUILD_ID'
+    at ignore-listed frames {
+  errno: -1,
+  code: 'EPERM',
+  syscall: 'unlink',
+  path: '/sessions/rcw-01aubleckjepy2khuar7ynbh/mnt/gaia/.next/BUILD_ID'
+}

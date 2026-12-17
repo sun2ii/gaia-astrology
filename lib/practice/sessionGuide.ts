@@ -107,7 +107,6 @@ const WORK: BySign = {
   Pisces: "creative, healing or behind-the-scenes work",
 };
 
-
 const PLACE: Record<number, string> = {
   1: "how they present themselves",
   2: "money and what they own",
@@ -196,7 +195,6 @@ export function buildGuide({
   name,
   moonCertain = true,
   moonSigns,
-  verified = true,
   voice = "they",
 }: {
   chart: NatalChart;
@@ -361,7 +359,8 @@ export function buildGuide({
       q: "What do they keep struggling with?",
       a: `Their ${PART[x].noun} pulls against their ${PART[y].noun}. ${helper ? `What helps: leaning on their ${PART[helper].noun}.` : "What helps: noticing it and naming it out loud when it happens."}`,
       why: `Their ${nm(x)} and ${nm(y)} are at odds in their chart.`,
-      bodies: helper ? [x, y, helper] : [x, y],
+      // Once each: the helper can be one of the pair.
+      bodies: [...new Set(helper ? [x, y, helper] : [x, y])],
       from: `${nm(x)} ${main.name} ${nm(y)}`,
     });
   }
@@ -371,7 +370,8 @@ export function buildGuide({
           q: "What is life asking of them right now?",
           a: `${cap(TRANSIT_THEME[transits[0].transiting]!)}, around their ${PART[transits[0].natal].noun}. ${transits[0].applying ? "It is still building." : "It is already easing."}`,
           why: `Right now ${nm(transits[0].transiting)} ${TRANSIT_VERB[transits[0].name]} their ${nm(transits[0].natal)}.`,
-          bodies: [transits[0].transiting, transits[0].natal],
+          // Saturn transiting natal Saturn names one planet, not two.
+          bodies: [...new Set([transits[0].transiting, transits[0].natal])],
           from: `${nm(transits[0].transiting)} ${transits[0].name} ${nm(transits[0].natal)} (today)`,
         }
       : {
@@ -487,9 +487,6 @@ export function buildGuide({
   });
 
   const caveats = [
-    ...(!verified
-      ? ["The birth data has not been verified with the client yet."]
-      : []),
     ...(!rising
       ? [
           "Birth time unknown: no rising sign and no houses, so the answers that depend on them are left out.",

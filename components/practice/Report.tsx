@@ -13,11 +13,7 @@ import { HOUSE_SHORT } from "@/lib/practice/sampleStory";
 import { getAstrologyState } from "@/lib/astrology/engine";
 import { buildGuide } from "@/lib/practice/sessionGuide";
 import { ChineseCard } from "./GuideExtras";
-import {
-  reportApproved,
-  reportFingerprint,
-  updateClient,
-} from "@/lib/practice/studio";
+import { updateClient } from "@/lib/practice/studio";
 import type { VaultData } from "@/lib/practice/types";
 import { AnswerCards, MoreTabs } from "./AnswerCards";
 import { ChartGlance, HouseList } from "./ChartGlance";
@@ -28,7 +24,6 @@ import { mutate } from "./vaultStore";
 /**
  * The printable report. Client-facing content only: chapter summaries the
  * practitioner wrote (or the composed interpretation), never private notes.
- * Shows DRAFT until approved; approval lapses if the content changes.
  */
 /** The chart at a glance as plain lines, for the copied text. */
 function glanceText(chart: Parameters<typeof chartGlance>[0]): string[] {
@@ -92,8 +87,6 @@ export function Report({ data, id }: { data: VaultData; id: string }) {
       </div>
     );
 
-  const approved = reportApproved(client);
-  const lapsed = Boolean(client.reportApproval) && !approved;
   const { chart, moon } = result;
   const b = client.birth!;
   const sun = chart.planets.find((p) => p.body === "sun")!;
@@ -186,18 +179,6 @@ export function Report({ data, id }: { data: VaultData; id: string }) {
           <Link href={clientHref(client.id)} className="pr-btn small">
             ← {client.name}
           </Link>
-          {approved ? (
-            <span className="st-badge completed">
-              Approved{" "}
-              {new Date(client.reportApproval!.at).toLocaleDateString()}
-            </span>
-          ) : (
-            <span className="st-badge warn">
-              {lapsed
-                ? "Changed since approval: review again"
-                : "Draft: not yet reviewed"}
-            </span>
-          )}
         </div>
         <div className="st-inline">
           <label
@@ -218,45 +199,6 @@ export function Report({ data, id }: { data: VaultData; id: string }) {
             />
             <span>Client consented to sharing</span>
           </label>
-          {approved ? (
-            <button
-              type="button"
-              className="pr-btn small"
-              onClick={() =>
-                mutate((v) =>
-                  updateClient(v, client.id, (c) => ({
-                    ...c,
-                    reportApproval: null,
-                  })),
-                )
-              }
-            >
-              Withdraw approval
-            </button>
-          ) : (
-            <button
-              type="button"
-              className="pr-btn small"
-              onClick={() => {
-                if (
-                  window.confirm(
-                    "Have you read the whole report and checked the birth data with the client?",
-                  )
-                )
-                  mutate((v) =>
-                    updateClient(v, client.id, (c) => ({
-                      ...c,
-                      reportApproval: {
-                        at: new Date().toISOString(),
-                        fingerprint: reportFingerprint(c),
-                      },
-                    })),
-                  );
-              }}
-            >
-              I&rsquo;ve reviewed it: approve
-            </button>
-          )}
           <button
             type="button"
             className="pr-btn small"
@@ -270,16 +212,10 @@ export function Report({ data, id }: { data: VaultData; id: string }) {
             className="pr-cta small"
             onClick={() => window.print()}
           >
-            {approved ? "Print / save PDF" : "Print draft"}
+            Print / save PDF
           </button>
         </div>
       </div>
-
-      {!approved ? (
-        <div className="rep-draft" aria-hidden="true">
-          DRAFT
-        </div>
-      ) : null}
 
       <article className="rep">
         {/* Cover */}

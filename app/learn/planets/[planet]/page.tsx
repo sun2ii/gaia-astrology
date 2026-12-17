@@ -1,83 +1,184 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { LearnShell } from "@/components/LearnShell";
-import type { SolarSystemBodyId } from "@/lib/astronomy/solarSystem";
-import { PLANETS, PLANET_ORDER } from "@/lib/learn/planets";
-import { SIGN_ORDER, SIGNS } from "@/lib/learn/signs";
+import {
+  BulletBlock,
+  DeepHead,
+  FactChips,
+  LineRows,
+  SiblingStrip,
+} from "@/components/learn/Deep";
+import { MoreTabs } from "@/components/practice/AnswerCards";
+import { Points } from "@/components/practice/ChartGlance";
+import { HouseIcon } from "@/components/practice/HouseIcon";
+import { placementSlug } from "@/lib/learn/compose";
+import {
+  POINT_ORDER,
+  isBody,
+  pointHouseLine,
+  pointName,
+  pointPage,
+  pointSignLine,
+  pointSymbol,
+  type PointId,
+} from "@/lib/learn/deep";
+import { SIGN_ORDER } from "@/lib/learn/signs";
+import { ELEMENT_INFO, elementOf } from "@/lib/practice/glance";
+import { SIGN_GLYPH } from "@/lib/practice/glyphs";
+import { HOUSE_SHORT } from "@/lib/practice/sampleStory";
 
 export function generateStaticParams() {
-  return PLANET_ORDER.map((p) => ({ planet: p }));
+  return POINT_ORDER.map((p) => ({ planet: p }));
 }
 
-export async function generateMetadata({ params }: { params: Promise<{ planet: string }> }) {
+const valid = (s: string): s is PointId =>
+  (POINT_ORDER as string[]).includes(s);
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ planet: string }>;
+}) {
   const { planet } = await params;
-  const entry = PLANETS[planet as SolarSystemBodyId];
-  return entry ? { title: entry.name, description: `${entry.name} in astronomy and astrology, explained in plain English.` } : {};
+  return valid(planet)
+    ? {
+        title: pointName(planet),
+        description: `${pointName(planet)}: what it means in every sign and every house, the astronomy, and how to read it.`,
+      }
+    : {};
 }
 
-export default async function PlanetPage({ params }: { params: Promise<{ planet: string }> }) {
+export default async function PointPage({
+  params,
+}: {
+  params: Promise<{ planet: string }>;
+}) {
   const { planet } = await params;
-  const entry = PLANETS[planet as SolarSystemBodyId];
-  if (!entry) notFound();
-  const idx = PLANET_ORDER.indexOf(entry.id);
-  const prev = PLANET_ORDER[(idx + 9) % 10];
-  const next = PLANET_ORDER[(idx + 1) % 10];
-  const scopeNote = {
-    personal: "A personal planet: it changes sign quickly, so its placement is genuinely individual.",
-    social: "A social planet: it spends a year or more per sign, so its sign is shared with people born around the same time.",
-    generational: "A generational planet: it spends many years per sign, so its sign describes an age group; its house is the personal part.",
-  }[entry.scope];
+  if (!valid(planet)) notFound();
+  const p = pointPage(planet);
+  const idx = POINT_ORDER.indexOf(planet);
+  const body = isBody(planet);
+  const color = body ? `var(--p-${planet})` : "var(--gold)";
 
   return (
-    <LearnShell crumbs={[{ label: "Planets" }, { label: entry.name }]}>
-      <p className="eyebrow">{entry.scope.toUpperCase()} PLANET</p>
-      <h1>
-        <span className="learn-glyph">{entry.symbol}</span> {entry.name}
-      </h1>
-      <p className="lede">{entry.represents}</p>
+    <LearnShell
+      wide
+      crumbs={[{ label: body ? "Planets" : "Points" }, { label: p.name }]}
+    >
+      <DeepHead
+        eyebrow={`Chart point ${idx + 1} of 12 · ${body ? "planet" : "angle"}`}
+        glyph={p.symbol}
+        title={p.name}
+        lead={p.lead}
+        color={color}
+      />
+      <SiblingStrip
+        items={POINT_ORDER.map((x) => ({
+          href: `/learn/planets/${x}`,
+          glyph: pointSymbol(x),
+          label: pointName(x),
+          on: x === planet,
+        }))}
+      />
 
-      <section>
-        <h2>The astronomy (this part is measured)</h2>
-        <p>{entry.astronomy}</p>
-        <p>{entry.cycle}</p>
+      <section className="dp-overview">
+        <FactChips facts={p.facts} />
+        <Points
+          points={[
+            { label: "Its job", text: p.best },
+            { label: "In a chart", text: p.inChart },
+            { label: "How personal", text: p.scope },
+          ]}
+        />
       </section>
-      <section>
-        <h2>Personal, social or generational?</h2>
-        <p>{scopeNote}</p>
-      </section>
-      <section>
-        <h2>In a birth chart</h2>
-        <p>{entry.inBirthChart}</p>
-      </section>
-      <section>
-        <h2>As a transit</h2>
-        <p>{entry.inTransit}</p>
-      </section>
-      <section>
-        <h2>Retrograde</h2>
-        <p>{entry.retrograde}</p>
-        <p>
-          <Link href="/learn/concepts/retrograde">What retrograde is, physically →</Link>
+
+      <MoreTabs
+        tabs={[
+          {
+            id: "signs",
+            label: "In each sign",
+            content: (
+              <LineRows
+                rows={SIGN_ORDER.map((s) => ({
+                  key: s,
+                  mark: SIGN_GLYPH[s],
+                  color: ELEMENT_INFO[elementOf(s)].color,
+                  title: body
+                    ? `${p.name} in ${s}`
+                    : `${s} ${planet === "ascendant" ? "rising" : "Midheaven"}`,
+                  href: body
+                    ? `/learn/placements/${placementSlug(planet, s)}`
+                    : `/learn/signs/${s.toLowerCase()}`,
+                  text: pointSignLine(planet, s),
+                }))}
+              />
+            ),
+          },
+          ...(body
+            ? [
+                {
+                  id: "houses",
+                  label: "In each house",
+                  content: (
+                    <LineRows
+                      rows={Array.from({ length: 12 }, (_, i) => i + 1).map(
+                        (n) => ({
+                          key: String(n),
+                          mark: <HouseIcon n={n} />,
+                          color: "#b9a6ff",
+                          title: `In house ${n} · ${HOUSE_SHORT[n]}`,
+                          href: `/learn/houses/${n}`,
+                          text: pointHouseLine(planet, n),
+                        }),
+                      )}
+                    />
+                  ),
+                },
+              ]
+            : []),
+          {
+            id: "sky",
+            label: "The astronomy",
+            content: (
+              <Points
+                points={[
+                  { label: "What it is", text: p.astronomy },
+                  { label: "Its cycle", text: p.cycle },
+                  ...(p.retrograde
+                    ? [{ label: "Retrograde", text: p.retrograde }]
+                    : []),
+                  ...(p.inTransit
+                    ? [{ label: "As a transit", text: p.inTransit }]
+                    : []),
+                ]}
+              />
+            ),
+          },
+          {
+            id: "read",
+            label: "Reading it",
+            content: (
+              <div className="dp-blocks">
+                <BulletBlock
+                  title="Say it like this"
+                  items={p.communicate.map((c) =>
+                    c.replaceAll("{sign}", "[sign]"),
+                  )}
+                />
+                <BulletBlock title="Questions to ask" items={p.questions} />
+                <BulletBlock title="Mistakes to avoid" items={p.mistakes} />
+              </div>
+            ),
+          },
+        ]}
+      />
+      {body && p.retrograde ? (
+        <p className="pr-note">
+          <Link href="/learn/concepts/retrograde">
+            What retrograde is, physically →
+          </Link>
         </p>
-      </section>
-
-      <section>
-        <h2>{entry.name} in each sign</h2>
-        <ul className="learn-grid">
-          {SIGN_ORDER.map((s) => (
-            <li key={s}>
-              <Link href={`/learn/placements/${entry.id}-in-${s.toLowerCase()}`}>
-                {SIGNS[s].symbol} {entry.name} in {s}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <nav className="learn-pager">
-        <Link href={`/learn/planets/${prev}`}>← {PLANETS[prev].name}</Link>
-        <Link href={`/learn/planets/${next}`}>{PLANETS[next].name} →</Link>
-      </nav>
+      ) : null}
     </LearnShell>
   );
 }

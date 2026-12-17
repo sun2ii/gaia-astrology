@@ -99,10 +99,11 @@ export const PRACTICE = {
     foundingSlots: 5,
     per: "month",
     includes: [
-      "A 30-minute call with Ben every month",
+      "A daily email: what today's sky means for your chart",
       "Your month ahead in writing, before it starts",
+      "A 30-minute call with Ben every month",
       "Message Ben any time; he replies within two days",
-      "Birthday, compatibility and places readings included",
+      "Every add-on included: year ahead, deep-dive, Chinese zodiac, places",
     ],
   },
 

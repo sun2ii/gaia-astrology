@@ -14,7 +14,10 @@ import { clientHref } from "./StudioDashboard";
  */
 export function Presentation({ data, id }: { data: VaultData; id: string }) {
   const client = data.clients.find((c) => c.id === id);
-  const result = useMemo(() => calculateChart(client?.birth ?? null), [client?.birth]);
+  const result = useMemo(
+    () => calculateChart(client?.birth ?? null),
+    [client?.birth],
+  );
   const [isFull, setIsFull] = useState(false);
 
   useEffect(() => {
@@ -32,11 +35,23 @@ export function Presentation({ data, id }: { data: VaultData; id: string }) {
   }, []);
 
   if (!client) return <Problem text={`There is no client ${id}.`} />;
-  if (!result.ok || !client.birth) return <Problem text={`${client.name}'s birth data is incomplete${!result.ok ? ` (missing: ${result.missing.join(", ")})` : ""}. Nothing is presented until it is complete.`} back={clientHref(client.id)} />;
+  if (!result.ok || !client.birth)
+    return (
+      <Problem
+        text={`${client.name}'s birth data is incomplete${!result.ok ? ` (missing: ${result.missing.join(", ")})` : ""}. Nothing is presented until it is complete.`}
+        back={clientHref(client.id)}
+      />
+    );
 
   const notes: string[] = [];
-  if (!client.birth.timeKnown) notes.push("Birth time unknown, so the rising sign and the houses are left out rather than guessed.");
-  if (!result.moon.certain) notes.push(`The Moon changed sign on this day: it is ${result.moon.signs.join(" or ")}.`);
+  if (!client.birth.timeKnown)
+    notes.push(
+      "Birth time unknown, so the rising sign and the houses are left out rather than guessed.",
+    );
+  if (!result.moon.certain)
+    notes.push(
+      `The Moon changed sign on this day: it is ${result.moon.signs.join(" or ")}.`,
+    );
 
   return (
     <div className="pr pr-public sr-only present">
@@ -45,7 +60,12 @@ export function Presentation({ data, id }: { data: VaultData; id: string }) {
           ← Back to studio
         </Link>
         <span className="pr-brand">Gaia</span>
-        <button type="button" className="pr-btn small" onClick={toggleFull} title="Keyboard: F">
+        <button
+          type="button"
+          className="pr-btn small"
+          onClick={toggleFull}
+          title="Keyboard: F"
+        >
           {isFull ? "Exit fullscreen" : "Fullscreen"}
         </button>
       </div>
@@ -54,7 +74,11 @@ export function Presentation({ data, id }: { data: VaultData; id: string }) {
           <SampleReading
             birth={client.birth}
             name={client.name.trim().split(/\s+/)[0] || client.name}
-            about={notes.length ? <p className="present-note">{notes.join(" ")}</p> : undefined}
+            about={
+              notes.length ? (
+                <p className="present-note">{notes.join(" ")}</p>
+              ) : undefined
+            }
             end={
               <Link href={clientHref(client.id)} className="pr-cta">
                 Finish
@@ -78,7 +102,11 @@ function Problem({ text, back = "/studio" }: { text: string; back?: string }) {
       <div className="st-gate-card">
         <h1>Can&rsquo;t present yet</h1>
         <p className="pr-note">{text}</p>
-        <Link href={back} className="pr-btn small" style={{ marginTop: "1rem" }}>
+        <Link
+          href={back}
+          className="pr-btn small"
+          style={{ marginTop: "1rem" }}
+        >
           Back
         </Link>
       </div>

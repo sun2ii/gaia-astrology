@@ -16,6 +16,7 @@ import {
 } from "@/lib/practice/comingUp";
 import { updateClient } from "@/lib/practice/studio";
 import { mutate } from "./vaultStore";
+import { Pager, usePaged } from "./Pager";
 import { SITE_URL } from "@/lib/config/site";
 import { PRACTICE, formatPrice } from "@/lib/practice/config";
 import { referralCode } from "@/lib/practice/leads";
@@ -482,9 +483,11 @@ type Upcoming = {
 export function ClientsComingUp({
   clients,
   hrefFor,
+  perPage = 6,
 }: {
   clients: Client[];
   hrefFor: (id: string) => string;
+  perPage?: number;
 }) {
   const [now] = useState(() => new Date());
   const rows = useMemo(() => {
@@ -507,6 +510,7 @@ export function ClientsComingUp({
     }
     return out.sort((a, b) => a.at.getTime() - b.at.getTime());
   }, [clients, now]);
+  const paged = usePaged(rows, perPage);
 
   return (
     <section className="st-panel kt-board">
@@ -517,7 +521,7 @@ export function ClientsComingUp({
       </p>
       {rows.length ? (
         <ul className="kt-dates">
-          {rows.map((r, i) =>
+          {paged.rows.map((r, i) =>
             r.kind === "letter" ? (
               <li key={`l${i}`} className="kt-date tone-strong">
                 <span className="kt-when">
@@ -593,6 +597,7 @@ export function ClientsComingUp({
           their dates appear here.
         </p>
       )}
+      <Pager {...paged} />
     </section>
   );
 }

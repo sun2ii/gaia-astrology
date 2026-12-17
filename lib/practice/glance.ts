@@ -67,7 +67,7 @@ export const STANDS_FOR: Record<SolarSystemBodyId, string> = {
  *   → "Your drive works through ideas, words and several things at once, and it plays out in
  *      money, what you own and what you feel you're worth."
  */
-function swapVoice(s: string, voice: "you" | "they") {
+export function swapVoice(s: string, voice: "you" | "they") {
   return voice === "you"
     ? s
     : s
@@ -122,6 +122,11 @@ export const HOUSE_WHERE: Record<number, string> = {
   11: "in friends, groups and hopes for the future",
   12: "behind the scenes: rest, the inner life and what stays hidden",
 };
+
+/** "money, what they own and what they feel they're worth": where a house acts, in the right voice. */
+export function houseWhere(n: number, voice: "you" | "they" = "you"): string {
+  return swapVoice(HOUSE_WHERE[n].replace(/^(in|at) /, ""), voice);
+}
 
 export function placementSentence(
   body: SolarSystemBodyId,
@@ -441,4 +446,157 @@ export function planetsIn(text: string): SolarSystemBodyId[] {
     if (!out.includes(b)) out.push(b);
   }
   return out;
+}
+
+/** The lines inside one chart, read as flow / blend / friction. */
+export type Connection = {
+  a: SolarSystemBodyId;
+  b: SolarSystemBodyId;
+  name: string;
+  symbol: string;
+  orb: number;
+  tone: "flow" | "blend" | "friction";
+  /** "Sun flows with Venus" */
+  title: string;
+  /** Plain one-line summary (used for copy-as-text). */
+  text: string;
+  /** Short label for the shape: "easy", "clash"… */
+  shape: string;
+  /** Labelled bullets: what it joins, then how each planet acts on the other. */
+  points: { k: string; v: string }[];
+};
+
+const LINE_VERB: Record<string, string> = {
+  conjunction: "together with",
+  sextile: "supports",
+  trine: "flows with",
+  square: "clashes with",
+  opposition: "opposite",
+};
+const LINE_SHAPE: Record<string, string> = {
+  conjunction: "fused",
+  sextile: "helpful",
+  trine: "easy",
+  square: "clash",
+  opposition: "tug of war",
+};
+
+/**
+ * How one planet acts on another part of a person, by tone.
+ * Each planet gets its own verb so no two lines read the same.
+ * Read as: "<Planet> <verb> your <part>".
+ */
+export const PLANET_ACTS: Record<
+  SolarSystemBodyId,
+  Record<"flow" | "blend" | "friction", string>
+> = {
+  sun: {
+    flow: "gives confidence to",
+    blend: "puts the spotlight on",
+    friction: "wants its own way over",
+  },
+  moon: {
+    flow: "brings comfort to",
+    blend: "pours feeling into",
+    friction: "gets moody and defensive about",
+  },
+  mercury: {
+    flow: "finds the words for",
+    blend: "keeps thinking and talking about",
+    friction: "second-guesses",
+  },
+  venus: {
+    flow: "brings warmth and charm to",
+    blend: "softens and sweetens",
+    friction: "wants an easy life instead of",
+  },
+  mars: {
+    flow: "puts energy behind",
+    blend: "fires up",
+    friction: "gets impatient and pushy with",
+  },
+  jupiter: {
+    flow: "adds optimism and luck to",
+    blend: "turns up the volume on",
+    friction: "overdoes and overpromises with",
+  },
+  saturn: {
+    flow: "gives patience and staying power to",
+    blend: "puts weight and seriousness on",
+    friction: "puts the brakes on",
+  },
+  uranus: {
+    flow: "brings fresh ideas to",
+    blend: "electrifies",
+    friction: "disrupts and unsettles",
+  },
+  neptune: {
+    flow: "adds imagination to",
+    blend: "fills with longing and inspiration",
+    friction: "clouds and confuses",
+  },
+  pluto: {
+    flow: "adds quiet strength to",
+    blend: "intensifies",
+    friction: "pushes hard on",
+  },
+};
+const SLOW_BODIES: SolarSystemBodyId[] = ["uranus", "neptune", "pluto"];
+
+export function connections(
+  chart: NatalChart,
+  voice: "you" | "they" = "you",
+): Connection[] {
+  const NAME: Record<string, string> = {
+    sun: "Sun",
+    moon: "Moon",
+    mercury: "Mercury",
+    venus: "Venus",
+    mars: "Mars",
+    jupiter: "Jupiter",
+    saturn: "Saturn",
+    uranus: "Uranus",
+    neptune: "Neptune",
+    pluto: "Pluto",
+  };
+  const order = { friction: 0, blend: 1, flow: 2 } as const;
+  return chart.aspects
+    .filter(
+      (x) =>
+        !(
+          SLOW_BODIES.includes(x.bodies[0]) && SLOW_BODIES.includes(x.bodies[1])
+        ),
+    )
+    .map((x) => {
+      const [a, b] = x.bodies;
+      const tone: Connection["tone"] =
+        x.name === "trine" || x.name === "sextile"
+          ? "flow"
+          : x.name === "conjunction"
+            ? "blend"
+            : "friction";
+      return {
+        a,
+        b,
+        name: x.name,
+        symbol: x.symbol,
+        orb: x.orb,
+        tone,
+        title: `${NAME[a]} ${LINE_VERB[x.name] ?? x.name} ${NAME[b]}`,
+        shape: LINE_SHAPE[x.name] ?? x.name,
+        text: swapVoice(
+          `${NAME[a]} ${PLANET_ACTS[a][tone]} your ${PLANET_NOUN[b]}; ${NAME[b]} ${PLANET_ACTS[b][tone]} your ${PLANET_NOUN[a]}.`,
+          voice,
+        ),
+        points: [
+          {
+            k: "Joins",
+            v: `your ${PLANET_NOUN[a]} and your ${PLANET_NOUN[b]}`,
+          },
+          { k: NAME[a], v: `${PLANET_ACTS[a][tone]} your ${PLANET_NOUN[b]}` },
+          { k: NAME[b], v: `${PLANET_ACTS[b][tone]} your ${PLANET_NOUN[a]}` },
+        ].map((pt) => ({ k: pt.k, v: swapVoice(pt.v, voice) })),
+      };
+    })
+    .sort((p, q) => order[p.tone] - order[q.tone] || p.orb - q.orb);
 }

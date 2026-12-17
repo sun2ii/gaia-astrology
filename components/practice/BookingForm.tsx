@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
 import { searchCities } from "@/lib/astrocartography/cities";
 import { PRACTICE, formatPrice } from "@/lib/practice/config";
+import { BOOKABLE, EXTRAS, offeringById } from "@/lib/practice/offerings";
 import {
   emptyIntakeDraft,
   finalizeIntake,
@@ -60,8 +61,17 @@ export function BookingForm() {
       .toUpperCase()
       .replace(/[^A-Z0-9]/g, "")
       .slice(0, 16);
+    // Arriving from an offering card (?service=relationship) preselects that reading.
+    const service =
+      offeringById(params.get("service"))?.bookable === true
+        ? params.get("service")!
+        : "chart";
+    // ?extra=year from an Extras link ticks that extra.
+    const extra = EXTRAS.find((x) => x.id === params.get("extra"))?.id;
     return {
       ...d,
+      service,
+      ...(extra ? { extras: [extra] } : {}),
       ...(interest ? { interests: [interest] } : {}),
       ...(referral ? { referral } : {}),
     };
@@ -167,8 +177,8 @@ export function BookingForm() {
             />
             <strong>A reading</strong>
             <span>
-              {PRACTICE.offering.durationMinutes} minutes · report ·{" "}
-              {formatPrice(PRACTICE.offering.price)} · first or return visit
+              From {formatPrice(Math.min(...BOOKABLE.map((b) => b.price)))} · 15
+              to 45 minutes · first or return visit
             </span>
           </label>
           <label className={draft.kind === "monthly" ? "on" : ""}>
@@ -197,6 +207,66 @@ export function BookingForm() {
             </span>
           </label>
         </div>
+        {draft.kind === "paid" ? (
+          <div
+            className="pr-services"
+            role="radiogroup"
+            aria-label="Which reading"
+          >
+            {BOOKABLE.map((b) => (
+              <label key={b.id} className={draft.service === b.id ? "on" : ""}>
+                <input
+                  type="radio"
+                  name="service"
+                  checked={draft.service === b.id}
+                  onChange={() => set({ service: b.id })}
+                />
+                <strong>{b.name}</strong>
+                <span>
+                  {formatPrice(b.price)} · {b.minutes} min
+                </span>
+                <small>{b.line}</small>
+              </label>
+            ))}
+          </div>
+        ) : null}
+        {draft.kind === "paid" ? (
+          <div className="pr-extras">
+            <p className="pr-extras-head">
+              Add extras{" "}
+              <span>{formatPrice(EXTRAS[0].price)} each · optional</span>
+            </p>
+            {EXTRAS.map((x) => {
+              const on = draft.extras?.includes(x.id) ?? false;
+              return (
+                <label key={x.id} className={on ? "on" : ""}>
+                  <input
+                    type="checkbox"
+                    checked={on}
+                    onChange={() =>
+                      set({
+                        extras: on
+                          ? (draft.extras ?? []).filter((e) => e !== x.id)
+                          : [...(draft.extras ?? []), x.id],
+                      })
+                    }
+                  />
+                  <strong>{x.name}</strong>
+                  <small>{x.line}</small>
+                </label>
+              );
+            })}
+            {draft.extras?.length ? (
+              <p className="pr-extras-total">
+                Total:{" "}
+                {formatPrice(
+                  (offeringById(draft.service)?.price ?? 0) +
+                    draft.extras.length * EXTRAS[0].price,
+                )}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
         {draft.kind === "founding" ? (
           <p className="pr-note">{PRACTICE.founding.summary}</p>
         ) : null}

@@ -199,7 +199,10 @@ function houses(): AtlasTab {
         ],
         blocks: [{ h: "Why it means this", body: t.derivation }],
         questions: t.questions,
-        more: { href: "/learn/concepts/houses", label: "How houses work" },
+        more: {
+          href: `/learn/houses/${n}`,
+          label: `Open house ${n} as a page`,
+        },
       };
     }),
   };

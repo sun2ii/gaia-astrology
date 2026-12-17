@@ -454,13 +454,25 @@ export function followUp({
 
 /* ---------------- The monthly plan: the month-ahead letter ---------------- */
 
+export type Tone = "flow" | "blend" | "friction";
 export type MonthItem = {
   at: Date;
   glyph: string;
   color: string;
   title: string;
   text: string;
+  /** For planet-to-chart dates: the kind of angle. New/Full Moons, turns and ingresses have none. */
+  tone?: Tone;
 };
+
+/** Trine and sextile flow, a conjunction blends, a square or opposition is friction. */
+export function toneOfAspect(a: AspectName): Tone {
+  return a === "trine" || a === "sextile"
+    ? "flow"
+    : a === "conjunction"
+      ? "blend"
+      : "friction";
+}
 export type MonthAhead = {
   label: string;
   start: Date;
@@ -500,6 +512,21 @@ export function monthAhead(
   const start = new Date(monthStart.getFullYear(), monthStart.getMonth(), 1);
   const end = new Date(monthStart.getFullYear(), monthStart.getMonth() + 1, 1);
   const days = Math.round((end.getTime() - start.getTime()) / DAY);
+  return aheadFor(chart, start, days, moonCertain, "month");
+}
+
+/**
+ * The same read for any window: the next 7 days, the next 30, a calendar month.
+ * `word` goes into the summary line ("A week that flows…").
+ */
+export function aheadFor(
+  chart: NatalChart,
+  start: Date,
+  days: number,
+  moonCertain = true,
+  word = "month",
+): MonthAhead {
+  const end = new Date(start.getTime() + days * DAY);
   const items: MonthItem[] = [];
 
   for (const e of findUpcomingEvents(start, days, chart)) {
@@ -523,6 +550,7 @@ export function monthAhead(
         color: `var(--p-${e.body})`,
         title: `${BODY_INFO[e.body].name} ${FAST_WORD[e.aspect]} your ${SHORT[p]}`,
         text: `${cap(FAST_BRINGS[e.body] ?? "a moment of focus")}, around your ${pointNoun(p)}.`,
+        tone: toneOfAspect(e.aspect),
       });
     } else if (
       e.kind === "station" &&
@@ -563,6 +591,7 @@ export function monthAhead(
         color: `var(--p-${d.body})`,
         title: d.title,
         text: d.text,
+        tone: toneOfAspect(d.aspect),
       });
   }
   items.sort((a, b) => a.at.getTime() - b.at.getTime());
@@ -575,12 +604,12 @@ export function monthAhead(
     /flows with|gently helps|supports/.test(i.title),
   ).length;
   const oneLine = slow
-    ? `The big one this month: ${slow.text}`
+    ? `The big one this ${word}: ${slow.text}`
     : hard > easy
-      ? "A month with some friction in it: go steady and don't overcommit."
+      ? `A ${word} with some friction in it: go steady and don't overcommit.`
       : easy > hard
-        ? "A month that flows: a good one to start things and reach out."
-        : "A mixed month: some days push, some days flow.";
+        ? `A ${word} that flows: a good one to start things and reach out.`
+        : `A mixed ${word}: some days push, some days flow.`;
   return {
     label: start.toLocaleDateString("en-US", {
       month: "long",
@@ -592,7 +621,7 @@ export function monthAhead(
     oneLine,
     tryThis: slow
       ? slow.ask
-      : "Pick one thing you want this month to be about, and notice where it shows up.",
+      : `Pick one thing you want this ${word} to be about, and notice where it shows up.`,
   };
 }
 

@@ -7,6 +7,7 @@
  *                                        └─ import code "GAIA1.<base64url JSON>" (paste into /studio)
  */
 import { PRACTICE } from "./config";
+import { extraById, offeringById } from "./offerings";
 import { INTERESTS, type IntakeRequest } from "./types";
 
 export type IntakeDraft = Omit<
@@ -152,7 +153,7 @@ export function parseImportCode(text: string): IntakeRequest | null {
 /** Human-readable summary for the practitioner's inbox. */
 export function intakeSummary(req: IntakeRequest): string {
   const lines = [
-    `Gaia booking request (${req.kind === "founding" ? "founding-client application" : req.kind === "monthly" ? "monthly plan: personal astrologer" : "paid reading"})`,
+    `Gaia booking request (${req.kind === "founding" ? "founding-client application" : req.kind === "monthly" ? "monthly plan: personal astrologer" : (offeringById(req.service)?.name ?? "paid reading")})`,
     "",
     `Name: ${req.preferredName}`,
     `Email: ${req.email}`,
@@ -161,6 +162,7 @@ export function intakeSummary(req: IntakeRequest): string {
     `Lives in time zone: ${req.currentTimeZone}`,
     `Availability: ${req.availability}`,
     `Interests: ${req.interests.length ? req.interests.join(", ") : "none chosen"}`,
+    `Extras: ${req.extras?.length ? req.extras.map((x) => `${extraById(x)?.name ?? x} (${extraById(x)?.price ?? "?"})`).join(", ") : "none"}`,
     `Question: ${req.primaryQuestion || "(none)"}`,
   ];
   if (req.referral)

@@ -15,11 +15,23 @@ export function SectionSnap() {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (!window.matchMedia("(min-width: 1024px)").matches) return;
       const el = e.target as HTMLElement | null;
-      if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "BUTTON" || el.tagName === "SUMMARY" || el.isContentEditable)) return;
-      const scroller = document.querySelector<HTMLElement>('.pr[data-snap="y"]');
+      if (
+        el &&
+        (el.tagName === "INPUT" ||
+          el.tagName === "TEXTAREA" ||
+          el.tagName === "BUTTON" ||
+          el.tagName === "SUMMARY" ||
+          el.isContentEditable)
+      )
+        return;
+      const scroller =
+        document.querySelector<HTMLElement>('.pr[data-snap="y"]');
       if (!scroller) return;
-      const offset = scroller.querySelector<HTMLElement>(".pr-nav")?.offsetHeight ?? 0;
-      const sections = Array.from(scroller.querySelectorAll<HTMLElement>("[data-section]"));
+      const offset =
+        scroller.querySelector<HTMLElement>(".pr-nav")?.offsetHeight ?? 0;
+      const sections = Array.from(
+        scroller.querySelectorAll<HTMLElement>("[data-section]"),
+      );
       let current = 0;
       let best = Infinity;
       sections.forEach((s, i) => {
@@ -44,17 +56,21 @@ export function SectionSnap() {
       pending = false;
       if (!scroller) return;
       const limit = window.innerHeight * 0.85;
-      scroller.querySelectorAll<HTMLElement>("[data-section]:not([data-seen])").forEach((s) => {
-        const r = s.getBoundingClientRect();
-        if (r.top < limit && r.bottom > 0) s.dataset.seen = "";
-      });
+      scroller
+        .querySelectorAll<HTMLElement>("[data-section]:not([data-seen])")
+        .forEach((s) => {
+          const r = s.getBoundingClientRect();
+          if (r.top < limit && r.bottom > 0) s.dataset.seen = "";
+        });
     };
     const onScroll = () => {
       if (pending) return;
       pending = true;
       requestAnimationFrame(markSeen);
     };
-    const reveal = Boolean(scroller) && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reveal =
+      Boolean(scroller) &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (scroller && reveal) {
       markSeen(); // whatever is already on screen counts as seen, so nothing visible blinks out
       scroller.dataset.reveal = "";

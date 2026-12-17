@@ -32,7 +32,11 @@ export const HOUSE_ICON: Record<number, string> = {
 
 export function HouseIcon({ n, className }: { n: number; className?: string }) {
   return (
-    <svg className={`hi${className ? ` ${className}` : ""}`} viewBox="0 0 24 24" aria-hidden="true">
+    <svg
+      className={`hi${className ? ` ${className}` : ""}`}
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+    >
       <path d={HOUSE_ICON[n]} />
     </svg>
   );

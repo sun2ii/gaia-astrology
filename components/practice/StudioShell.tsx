@@ -1,5 +1,6 @@
 "use client";
 
+import { RefTarget } from "@/components/learn/RefLink";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
@@ -29,12 +30,19 @@ export function StudioShell({
   if (v.status === "loading") return <div className="pr st-gate" />;
   if (v.status !== "open" || !v.data)
     return <Gate mode={v.status === "none" ? "create" : "unlock"} />;
-  if (bare) return <>{children(v.data)}</>;
+  if (bare)
+    return (
+      <RefTarget.Provider value="_blank">{children(v.data)}</RefTarget.Provider>
+    );
   return (
     <div className="pr st">
       <StudioNav saving={v.saving} saveError={v.saveError} />
       <main className="st-main">
-        <div className="pr-wrap">{children(v.data)}</div>
+        <div className="pr-wrap">
+          <RefTarget.Provider value="_blank">
+            {children(v.data)}
+          </RefTarget.Provider>
+        </div>
       </main>
     </div>
   );

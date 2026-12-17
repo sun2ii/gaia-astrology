@@ -1,14 +1,21 @@
 "use client";
 
 import { useState } from "react";
-import { BODY_INFO } from "@/lib/astronomy/solarSystem";
+import { BODY_INFO, type SolarSystemBodyId } from "@/lib/astronomy/solarSystem";
 import type { GuideAnswer } from "@/lib/practice/sessionGuide";
 
 /**
  * The answers, every one the same card: a plain question, a plain answer, and one plain "why"
  * that names where in the chart it comes from. The coloured symbols match the chart at a glance.
  */
-export function AnswerCards({ answers }: { answers: GuideAnswer[] }) {
+export function AnswerCards({
+  answers,
+  onPickBody,
+}: {
+  answers: GuideAnswer[];
+  /** When given, a planet symbol opens that planet instead of scrolling to it. */
+  onPickBody?: (b: SolarSystemBodyId) => void;
+}) {
   return (
     <ol className="ac">
       {answers.map((a, i) => (
@@ -21,10 +28,18 @@ export function AnswerCards({ answers }: { answers: GuideAnswer[] }) {
           <p className="ac-why">
             {a.bodies.length ? (
               <span className="ac-glyphs">
-                {a.bodies.map((b) => (
+                {[...new Set(a.bodies)].map((b) => (
                   <a
                     key={b}
                     href={`#gp-${b}`}
+                    onClick={
+                      onPickBody
+                        ? (e) => {
+                            e.preventDefault();
+                            onPickBody(b);
+                          }
+                        : undefined
+                    }
                     title={`See ${BODY_INFO[b].name} in the chart at a glance`}
                     style={{
                       color: `var(--p-${b})`,
@@ -52,10 +67,17 @@ export function AnswerCards({ answers }: { answers: GuideAnswer[] }) {
  */
 export function MoreTabs({
   tabs,
+  active,
+  onChange,
 }: {
   tabs: { id: string; label: string; content: React.ReactNode }[];
+  /** Optional: control the open tab from outside (e.g. a click on the wheel opens Planets). */
+  active?: string;
+  onChange?: (id: string) => void;
 }) {
-  const [on, setOn] = useState(tabs[0]?.id);
+  const [own, setOwn] = useState(tabs[0]?.id);
+  const on = active ?? own;
+  const setOn = (id: string) => (onChange ? onChange(id) : setOwn(id));
   return (
     <div className="mt">
       <nav className="kt-tabs mt-tabs no-print" role="tablist">

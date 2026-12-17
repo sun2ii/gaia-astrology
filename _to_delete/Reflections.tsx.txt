@@ -1,0 +1,174 @@
+"use client";
+
+/**
+ * ACT IV · RECOGNITION — questions one at a time, answered privately.
+ *
+ * Answers live in memory by default and disappear when the tab closes. "Keep on this device"
+ * writes them to localStorage; "Delete my answers" removes them. They are never sent anywhere,
+ * and the summary only ever shows the visitor's own words: no interpretation is added to them.
+ */
+import { useEffect, useState } from "react";
+
+const QUESTIONS = [
+  "What makes you lose track of time?",
+  "What do people often misunderstand about you?",
+  "What do you need to feel emotionally safe?",
+  "What would you create if nobody was watching?",
+  "What does a peaceful life look like to you?",
+  "What part of yourself would you like to rediscover?",
+  "What makes you feel understood?",
+];
+const KEY = "gaia.reflections.v1";
+
+export function Reflections() {
+  const [i, setI] = useState(0);
+  const [answers, setAnswers] = useState<string[]>(() =>
+    QUESTIONS.map(() => ""),
+  );
+  const [keep, setKeep] = useState(false);
+  const done = i >= QUESTIONS.length;
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (!raw) return;
+      const saved = JSON.parse(raw) as string[];
+      // Restoring saved answers has to wait until the browser is available.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setAnswers(QUESTIONS.map((_, k) => saved[k] ?? ""));
+      setKeep(true);
+    } catch {
+      /* nothing saved */
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!keep) return;
+    try {
+      localStorage.setItem(KEY, JSON.stringify(answers));
+    } catch {
+      /* private mode */
+    }
+  }, [keep, answers]);
+
+  const wipe = () => {
+    try {
+      localStorage.removeItem(KEY);
+    } catch {
+      /* nothing saved */
+    }
+    setKeep(false);
+    setAnswers(QUESTIONS.map(() => ""));
+    setI(0);
+  };
+
+  const written = QUESTIONS.map((q, k) => ({ q, a: answers[k].trim() })).filter(
+    (x) => x.a,
+  );
+
+  return (
+    <div className="rf">
+      {!done ? (
+        <div className="rf-card" key={i}>
+          <p className="rf-n">
+            {String(i + 1).padStart(2, "0")} /{" "}
+            {String(QUESTIONS.length).padStart(2, "0")}
+          </p>
+          <label className="rf-q" htmlFor="rf-a">
+            {QUESTIONS[i]}
+          </label>
+          <textarea
+            id="rf-a"
+            rows={3}
+            maxLength={600}
+            value={answers[i]}
+            placeholder="Only you will see this."
+            onChange={(e) =>
+              setAnswers((a) => a.map((x, k) => (k === i ? e.target.value : x)))
+            }
+          />
+          <div className="rf-actions">
+            {i > 0 ? (
+              <button
+                type="button"
+                className="pr-btn small"
+                onClick={() => setI(i - 1)}
+              >
+                Back
+              </button>
+            ) : null}
+            <button
+              type="button"
+              className="pr-btn small"
+              onClick={() => setI(i + 1)}
+            >
+              {answers[i].trim() ? "Next question" : "Skip"}
+            </button>
+            {written.length ? (
+              <button
+                type="button"
+                className="rf-link"
+                onClick={() => setI(QUESTIONS.length)}
+              >
+                See what you wrote
+              </button>
+            ) : null}
+          </div>
+        </div>
+      ) : (
+        <div className="rf-card rf-summary">
+          <p className="rf-n">In your own words</p>
+          {written.length ? (
+            <ul>
+              {written.map((x) => (
+                <li key={x.q}>
+                  <span>{x.q}</span>
+                  <p>&ldquo;{x.a}&rdquo;</p>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="rf-empty">
+              Nothing written, and that&apos;s fine. Sometimes a question is
+              enough to sit with.
+            </p>
+          )}
+          <p className="rf-note">
+            These are your answers, not astrology. Nothing here was interpreted
+            or sent anywhere.
+          </p>
+          <div className="rf-actions">
+            <button
+              type="button"
+              className="pr-btn small"
+              onClick={() => setI(0)}
+            >
+              Start again
+            </button>
+          </div>
+        </div>
+      )}
+      <div className="rf-privacy">
+        <label>
+          <input
+            type="checkbox"
+            checked={keep}
+            onChange={(e) => {
+              setKeep(e.target.checked);
+              if (!e.target.checked)
+                try {
+                  localStorage.removeItem(KEY);
+                } catch {
+                  /* nothing saved */
+                }
+            }}
+          />
+          Keep my answers on this device
+        </label>
+        <button type="button" className="rf-link" onClick={wipe}>
+          Delete my answers
+        </button>
+      </div>
+    </div>
+  );
+}

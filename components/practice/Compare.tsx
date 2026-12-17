@@ -1,5 +1,6 @@
 "use client";
 
+import { RefLink } from "@/components/learn/RefLink";
 import { useMemo, useState } from "react";
 import { BODY_INFO, type SolarSystemBodyId } from "@/lib/astronomy/solarSystem";
 import type { NatalChart } from "@/lib/astrology/natal";
@@ -193,6 +194,7 @@ export function Compare({
                     <figure key={n}>
                       <ChartWheel
                         {...wheelFromChart(c)}
+                        links
                         houseIcons
                         hideDegrees
                         label={`${n}'s chart`}
@@ -382,8 +384,13 @@ export function Compare({
 
 function Person({ p, who }: { p: PersonSide; who: "a" | "b" }) {
   const chip = (label: string, sign: string) => (
-    <span style={{ color: ELEMENT_INFO[elementOf(sign as never)].color }}>
-      {SIGN_GLYPH[sign as keyof typeof SIGN_GLYPH]} {sign}{" "}
+    <span>
+      <RefLink
+        sign={sign}
+        style={{ color: ELEMENT_INFO[elementOf(sign as never)].color }}
+      >
+        {SIGN_GLYPH[sign as keyof typeof SIGN_GLYPH]} {sign}
+      </RefLink>{" "}
       <small>{label}</small>
     </span>
   );
@@ -526,8 +533,10 @@ function OverlayList({
               →
             </span>
             <span className="sx-house">
-              <HouseIcon n={o.house} /> {pos(host)} house {o.house} ·{" "}
-              {o.houseName}
+              <RefLink house={o.house}>
+                <HouseIcon n={o.house} /> {pos(host)} house {o.house} ·{" "}
+                {o.houseName}
+              </RefLink>
             </span>
           </li>
         ))}

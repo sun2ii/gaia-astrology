@@ -63,6 +63,10 @@ export type IntakeRequest = {
   foundingNote: string;
   /** Referral code from a friend's link (?ref=), if any. */
   referral?: string;
+  /** Which reading, for paid requests (an OfferingId from offerings.ts). Older requests have none. */
+  service?: string;
+  /** Extras added to the reading (ExtraId values from offerings.ts). */
+  extras?: string[];
   feedbackConsent: boolean;
   consent: true;
   /** ISO timestamps. */

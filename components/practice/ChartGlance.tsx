@@ -1,5 +1,6 @@
 "use client";
 
+import { RefLink } from "@/components/learn/RefLink";
 import { useEffect, useState } from "react";
 import { BODY_INFO, type SolarSystemBodyId } from "@/lib/astronomy/solarSystem";
 import type { NatalChart } from "@/lib/astrology/natal";
@@ -7,10 +8,12 @@ import type { ZodiacSign } from "@/lib/astrology/types";
 import {
   ELEMENT_INFO,
   PERSONAL,
+  connections,
   chartGlance,
   elementOf,
   planetsIn,
 } from "@/lib/practice/glance";
+import { STANDS_FOR } from "@/lib/practice/glance";
 import { SIGN_GLYPH } from "@/lib/practice/glyphs";
 import type { GuideHouse } from "@/lib/practice/sessionGuide";
 import { ChartWheel } from "./ChartWheel";
@@ -91,6 +94,11 @@ export function ChartGlance({
   moonSigns = null,
   wheel = true,
   compact = false,
+  topOnly = false,
+  part,
+  onPickBody,
+  onPickHouse,
+  picked = null,
 }: {
   chart: NatalChart;
   voice?: "you" | "they";
@@ -98,9 +106,36 @@ export function ChartGlance({
   wheel?: boolean;
   /** Side-by-side use: wheel, elements and houses only, stacked in one column. */
   compact?: boolean;
+  /** Just the overview (wheel, elements, houses): the guide shows the rest in its tabs. */
+  topOnly?: boolean;
+  /** One focused page: the wheel beside a single topic (the client page shows them one at a time). */
+  part?: "glance" | "elements" | "houses" | "lines";
+  onPickBody?: (b: SolarSystemBodyId) => void;
+  onPickHouse?: (n: number) => void;
+  /** The planet open in the tabs below, kept lit on the wheel. */
+  picked?: SolarSystemBodyId | null;
 }) {
+  const brief = compact || topOnly;
+  const showEl = !part || part === "elements";
+  const showHo = !part || part === "houses";
+  const showCx = !part || part === "lines";
+  const showMore = part ? part === "glance" : !brief;
   const g = chartGlance(chart, { voice, moonSigns });
+  const lines = connections(chart, voice);
   const [lit, setLit] = useState<SolarSystemBodyId[]>([]);
+  // One line of the chart in focus (hovered on the wheel or in the list below it).
+  const [pair, setPair] = useState<
+    [SolarSystemBodyId, SolarSystemBodyId] | null
+  >(null);
+  const [tone, setTone] = useState<"flow" | "blend" | "friction" | null>(null);
+  // Clicked filter: show only flow, only blend or only friction (null = all).
+  const [pick, setPick] = useState<"flow" | "blend" | "friction">(
+    () =>
+      (["flow", "blend", "friction"] as const).find((t) =>
+        lines.some((c) => c.tone === t),
+      ) ?? "flow",
+  );
+  const shown = lines.filter((c) => c.tone === pick);
   const [all, setAll] = useState(false);
   // An answer card links here (#gp-mars): open the slow planets if needed and light that planet.
   useEffect(() => {
@@ -127,7 +162,7 @@ export function ChartGlance({
 
   return (
     <div
-      className={`glance${wheel ? "" : " no-wheel"}${compact ? " compact" : ""}`}
+      className={`glance${wheel ? "" : " no-wheel"}${compact ? " compact" : ""}${part ? ` focus focus-${part}` : ""}`}
     >
       <div className="glance-top">
         {wheel ? (
@@ -136,55 +171,91 @@ export function ChartGlance({
               {...w}
               houseIcons
               hideDegrees
-              highlight={lit.length ? { bodies: lit } : undefined}
+              links
+              toned
+              onHoverAspect={setPair}
+              highlight={
+                pair
+                  ? { bodies: pair, aspects: [pair] }
+                  : tone
+                    ? {
+                        bodies: [
+                          ...new Set(
+                            lines
+                              .filter((c) => c.tone === tone)
+                              .flatMap((c) => [c.a, c.b]),
+                          ),
+                        ],
+                        aspects: lines
+                          .filter((c) => c.tone === tone)
+                          .map(
+                            (c) =>
+                              [c.a, c.b] as [
+                                SolarSystemBodyId,
+                                SolarSystemBodyId,
+                              ],
+                          ),
+                      }
+                    : lit.length
+                      ? { bodies: lit }
+                      : picked
+                        ? { bodies: [picked] }
+                        : undefined
+              }
+              onSelectBody={onPickBody}
+              selected={picked}
               onHoverBody={(b) => setLit(b ? [b] : [])}
               label="Birth chart"
             />
           </div>
         ) : null}
-        <div className="glance-elements">
-          <h3>{your} elements</h3>
-          <ul>
-            {g.elements.map((e) => (
-              <li
-                key={e.element}
-                style={
-                  {
-                    "--el": ELEMENT_INFO[e.element].color,
-                  } as React.CSSProperties
-                }
-                onMouseEnter={() => setLit(e.bodies)}
-                onMouseLeave={() => setLit([])}
-              >
-                <span className="glance-el-name">
-                  <ElementGlyph el={e.element.toLowerCase()} />
-                  {e.element}
-                </span>
-                <span className="glance-el-count">{e.count}</span>
-                <span className="glance-el-bar" aria-hidden="true">
-                  <i style={{ width: `${(e.count / max) * 100}%` }} />
-                </span>
-                <span className="glance-el-planets">
-                  {e.bodies.length ? (
-                    e.bodies.map((b) => (
-                      <span
-                        key={b}
-                        style={{ color: `var(--p-${b})` }}
-                        title={BODY_INFO[b].name}
-                      >
-                        {BODY_INFO[b].symbol} <em>{BODY_INFO[b].name}</em>
-                      </span>
-                    ))
-                  ) : (
-                    <span className="glance-none">none</span>
-                  )}
-                </span>
-              </li>
-            ))}
-          </ul>
-          <Points points={g.elementPoints} />
-        </div>
-        {g.houses ? (
+        {showEl ? (
+          <div className="glance-elements">
+            <h3>{your} elements</h3>
+            <ul>
+              {g.elements.map((e) => (
+                <li
+                  key={e.element}
+                  style={
+                    {
+                      "--el": ELEMENT_INFO[e.element].color,
+                    } as React.CSSProperties
+                  }
+                  onMouseEnter={() => setLit(e.bodies)}
+                  onMouseLeave={() => setLit([])}
+                >
+                  <span className="glance-el-name">
+                    <ElementGlyph el={e.element.toLowerCase()} />
+                    {e.element}
+                  </span>
+                  <span className="glance-el-count">{e.count}</span>
+                  <span className="glance-el-bar" aria-hidden="true">
+                    <i style={{ width: `${(e.count / max) * 100}%` }} />
+                  </span>
+                  <span className="glance-el-planets">
+                    {e.bodies.length ? (
+                      e.bodies.map((b) => (
+                        <span
+                          key={b}
+                          style={{ color: `var(--p-${b})` }}
+                          title={BODY_INFO[b].name}
+                        >
+                          <RefLink planet={b}>
+                            {BODY_INFO[b].symbol} <em>{BODY_INFO[b].name}</em>
+                          </RefLink>
+                        </span>
+                      ))
+                    ) : (
+                      <span className="glance-none">none</span>
+                    )}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <Points points={g.elementPoints} />
+          </div>
+        ) : null}
+        {showHo && g.houses ? (
           <div className="glance-houses">
             <h3>
               {your} houses <span>{g.occupied?.length} of 12 hold planets</span>
@@ -202,6 +273,8 @@ export function ChartGlance({
                   }
                   onMouseEnter={() => setLit(h.bodies)}
                   onMouseLeave={() => setLit([])}
+                  onClick={onPickHouse ? () => onPickHouse(h.n) : undefined}
+                  style={onPickHouse ? { cursor: "pointer" } : undefined}
                   title={`House ${h.n}: ${h.name}, in ${h.sign}`}
                 >
                   <span className="gh-n">
@@ -209,13 +282,24 @@ export function ChartGlance({
                   </span>
                   <span className="gh-name">{h.name}</span>
                   <span className="gh-sign">
-                    {SIGN_GLYPH[h.sign]} {h.sign}
+                    <RefLink sign={h.sign}>
+                      {SIGN_GLYPH[h.sign]} {h.sign}
+                    </RefLink>
                   </span>
                   <span className="gh-planets">
                     {h.bodies.map((b) => (
-                      <b key={b} style={{ color: `var(--p-${b})` }}>
-                        {BODY_INFO[b].symbol}
-                      </b>
+                      <RefLink
+                        key={b}
+                        planet={b}
+                        className="gh-planet"
+                        style={
+                          { "--pc": `var(--p-${b})` } as React.CSSProperties
+                        }
+                        title={`${BODY_INFO[b].name}: ${STANDS_FOR[b]}`}
+                      >
+                        <b aria-hidden="true">{BODY_INFO[b].symbol}</b>
+                        {BODY_INFO[b].name}
+                      </RefLink>
                     ))}
                   </span>
                 </li>
@@ -225,7 +309,77 @@ export function ChartGlance({
           </div>
         ) : null}
       </div>
-      {!compact && g.weights.length ? (
+      {showCx ? (
+        <div className="cx">
+          <div className="cx-head">
+            <h3>The lines in {voice === "you" ? "your" : "their"} chart</h3>
+            <p className="cx-key" role="tablist">
+              {(["flow", "blend", "friction"] as const).map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  className={`cx-tone ${t}${pick === t ? " on" : ""}`}
+                  onClick={() => setPick(t)}
+                  onMouseEnter={() => setTone(t)}
+                  onMouseLeave={() => setTone(null)}
+                >
+                  <i /> {CX_LABEL[t]}{" "}
+                  <b>{lines.filter((c) => c.tone === t).length}</b>
+                </button>
+              ))}
+            </p>
+          </div>
+          <ul className="cx-explain">
+            {(["flow", "blend", "friction"] as const)
+              .filter((t) => pick === t)
+              .map((t) => (
+                <li key={t} className={t}>
+                  <b>{CX_LABEL[t]}</b> {CX_EXPLAIN[t]}
+                </li>
+              ))}
+          </ul>
+          {shown.length ? (
+            <ul className="cx-list">
+              {shown.map((c) => {
+                const on = pair && pair[0] === c.a && pair[1] === c.b;
+                return (
+                  <li
+                    key={`${c.a}-${c.b}`}
+                    className={`${c.tone}${on ? " on" : ""}${tone && tone !== c.tone ? " dim" : ""}`}
+                    onMouseEnter={() => setPair([c.a, c.b])}
+                    onMouseLeave={() => setPair(null)}
+                  >
+                    <span className="cx-glyphs">
+                      <b style={{ color: `var(--p-${c.a})` }}>
+                        {BODY_INFO[c.a].symbol}
+                      </b>
+                      <em>{c.symbol}</em>
+                      <b style={{ color: `var(--p-${c.b})` }}>
+                        {BODY_INFO[c.b].symbol}
+                      </b>
+                    </span>
+                    <span className="cx-text">
+                      <strong>
+                        {c.title} <i className="cx-shape">{c.shape}</i>
+                      </strong>
+                      <ul className="cx-points">
+                        {c.points.map((pt) => (
+                          <li key={pt.k}>
+                            <b>{pt.k}</b> {pt.v}
+                          </li>
+                        ))}
+                      </ul>
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <p className="pr-note">None in this chart.</p>
+          )}
+        </div>
+      ) : null}
+      {showMore && !part && g.weights.length ? (
         <div className="glance-weight">
           <h3>Where {voice === "you" ? "your" : "their"} life is weighted</h3>
           <ul>
@@ -253,8 +407,10 @@ export function ChartGlance({
           </ul>
         </div>
       ) : null}
-      {compact ? null : (
-        <div className={`glance-pairs${all ? " all" : ""}`}>
+      {!showMore ? null : (
+        <div
+          className={`glance-pairs${all || part === "glance" ? " all" : ""}`}
+        >
           <h3>How to read each planet</h3>
           <p className="glance-pairs-key">
             <span>
@@ -286,7 +442,11 @@ export function ChartGlance({
                 >
                   <b aria-hidden="true">{BODY_INFO[p.body].symbol}</b>
                   <span>
-                    <strong>{BODY_INFO[p.body].name}</strong>
+                    <strong>
+                      <RefLink planet={p.body}>
+                        {BODY_INFO[p.body].name}
+                      </RefLink>
+                    </strong>
                     <small>{p.stands}</small>
                   </span>
                 </span>
@@ -302,7 +462,9 @@ export function ChartGlance({
                   }
                 >
                   <strong>
-                    {SIGN_GLYPH[p.sign]} {p.sign}
+                    <RefLink sign={p.sign}>
+                      {SIGN_GLYPH[p.sign]} {p.sign}
+                    </RefLink>
                   </strong>
                   <small>{p.howLong}</small>
                 </span>
@@ -313,8 +475,10 @@ export function ChartGlance({
                   {p.house ? (
                     <>
                       <strong>
-                        <HouseIcon n={p.house} /> House {p.house} ·{" "}
-                        {p.houseName}
+                        <RefLink house={p.house}>
+                          <HouseIcon n={p.house} /> House {p.house} ·{" "}
+                          {p.houseName}
+                        </RefLink>
                       </strong>
                       <small>{p.where}</small>
                     </>
@@ -329,7 +493,7 @@ export function ChartGlance({
               </li>
             ))}
           </ul>
-          {outer.length ? (
+          {outer.length && part !== "glance" ? (
             <button
               type="button"
               className="gp-more no-print"
@@ -346,6 +510,19 @@ export function ChartGlance({
     </div>
   );
 }
+
+const CX_LABEL = {
+  flow: "Flow",
+  blend: "Blend",
+  friction: "Friction",
+} as const;
+const CX_EXPLAIN = {
+  flow: "two parts of them work well together. It feels easy and natural, often a talent they take for granted. (△ trine, ⚹ sextile)",
+  blend:
+    "two planets sit in the same spot, so those two parts of them act as one. Very strong, and it can go either way. (☌ together)",
+  friction:
+    "two parts of them want different things. It feels like tension or a push and pull, and it is where they grow the most. (□ square, ☍ opposite)",
+} as const;
 
 /** Short labelled bullets instead of a paragraph. */
 export function Points({

@@ -17,7 +17,6 @@ import {
   newItemId,
   removePayment,
   removeSession,
-  reportApproved,
   setStatus,
   updateClient,
   upsertPayment,
@@ -88,10 +87,12 @@ function Workspace({ data, client }: { data: VaultData; client: Client }) {
   const edit = (fn: (c: Client) => Client) =>
     mutate((v) => updateClient(v, client.id, fn));
   const status = currentStatus(client);
+  // Everything that isn't the reading itself lives in the client file, closed by default.
+  const [fileOpen, setFileOpen] = useState(!result.ok);
 
   return (
     <>
-      <div className="st-head">
+      <div className="st-head cw-head">
         <div>
           <ClientSwitcher data={data} client={client} />
           <h1>{client.name}</h1>
@@ -100,39 +101,195 @@ function Workspace({ data, client }: { data: VaultData; client: Client }) {
             {client.plan && !client.plan.endedAt ? (
               <span className="st-badge member">Member</span>
             ) : null}
-            {client.birth && !client.birth.verified ? (
-              <span className="st-badge warn">Birth data unverified</span>
-            ) : null}
             {client.birth && !client.birth.timeKnown ? (
               <span className="st-badge warn">Birth time unknown</span>
             ) : null}
           </div>
         </div>
         <div className="st-inline">
-          <Link
-            className="pr-btn small"
-            href={`/studio/report?id=${client.id}`}
-            onClick={(e) => !result.ok && e.preventDefault()}
-            aria-disabled={!result.ok}
-            title="The written report you send to the client"
+          <button
+            type="button"
+            className={`pr-btn small cw-file-toggle${fileOpen ? " on" : ""}`}
+            aria-expanded={fileOpen}
+            onClick={() => setFileOpen((o) => !o)}
           >
-            Client report {reportApproved(client) ? "✓" : ""}
-          </Link>
-          <Link
-            className="pr-btn small"
-            href={`/studio/present?id=${client.id}`}
-            aria-disabled={!result.ok}
-            onClick={(e) => !result.ok && e.preventDefault()}
-            title="A chapter-by-chapter view for sharing your screen on a call"
-          >
-            Screen-share view
-          </Link>
+            Client file {fileOpen ? "▴" : "▾"}
+          </button>
         </div>
       </div>
 
+      {fileOpen ? (
+        <div className="cw-file">
+          <div className="st-inline cw-file-links">
+            <Link
+              className="pr-btn small"
+              href={`/studio/report?id=${client.id}`}
+              onClick={(e) => !result.ok && e.preventDefault()}
+              aria-disabled={!result.ok}
+              title="The written report you send to the client"
+            >
+              Client report
+            </Link>
+            <Link
+              className="pr-btn small"
+              href={`/studio/present?id=${client.id}`}
+              aria-disabled={!result.ok}
+              onClick={(e) => !result.ok && e.preventDefault()}
+              title="A chapter-by-chapter view for sharing your screen on a call"
+            >
+              Screen-share view
+            </Link>
+          </div>
+
+          {/* After the call: the reasons to be back in touch. */}
+          {result.ok ? (
+            <details className="st-fold kt-fold" open>
+              <summary>
+                Keep in touch{" "}
+                <span>
+                  follow-up message, dates coming up, birthday reading
+                </span>
+              </summary>
+              <section className="st-panel">
+                <KeepInTouch
+                  client={client}
+                  result={result}
+                  activeMembers={
+                    data.clients.filter((c) => c.plan && !c.plan.endedAt).length
+                  }
+                />
+              </section>
+            </details>
+          ) : null}
+
+          {/* 2. Birth details: open until they are complete, then folded to one line. */}
+          <details className="st-fold" open={!result.ok}>
+            <summary>
+              Birth details
+              <span>
+                {client.birth?.date
+                  ? `${client.birth.date}${client.birth.timeKnown ? `, ${client.birth.time}` : ", time unknown"} · ${client.birth.placeLabel || "no place yet"}`
+                  : "not entered yet"}
+              </span>
+            </summary>
+            <BirthEditor
+              client={client}
+              onSave={(birth) => edit((c) => ({ ...c, birth }))}
+            />
+          </details>
+
+          {/* 3. Every placement, for when you want to look something up. */}
+          {result.ok ? (
+            <details className="st-fold">
+              <summary>
+                Full chart <span>every planet, sign and house, explained</span>
+              </summary>
+              <section className="st-panel">
+                <ChartSection result={result} />
+              </section>
+            </details>
+          ) : null}
+
+          {/* 5. Admin: status, contact, sessions, payments, notes. */}
+          <details className="st-fold">
+            <summary>
+              Records{" "}
+              <span>status, contact, sessions, payments, private notes</span>
+            </summary>
+            <div className="st-records">
+              <>
+                <section className="st-panel">
+                  <h2>Lifecycle</h2>
+                  <div className="st-lifecycle">
+                    {LIFECYCLE.map((s, i) => {
+                      const idx = status ? LIFECYCLE.indexOf(status) : -1;
+                      return (
+                        <button
+                          key={s}
+                          type="button"
+                          className={
+                            s === status ? "on" : i < idx ? "done" : ""
+                          }
+                          onClick={() =>
+                            mutate((v) => setStatus(v, client.id, s))
+                          }
+                        >
+                          {STATUS_LABEL[s]}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <details style={{ marginTop: "0.75rem" }}>
+                    <summary className="pr-note" style={{ cursor: "pointer" }}>
+                      History
+                    </summary>
+                    <ul className="st-list" style={{ marginTop: "0.4rem" }}>
+                      {client.statusHistory.map((h, i) => (
+                        <li key={i} className="st-item">
+                          <span>{STATUS_LABEL[h.status]}</span>
+                          <small>{new Date(h.at).toLocaleString()}</small>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                </section>
+              </>
+
+              <section className="st-panel">
+                <h2>Contact</h2>
+                <div style={{ display: "grid", gap: "0.6rem" }}>
+                  <label className="pr-field">
+                    <span>Name</span>
+                    <input
+                      value={client.name}
+                      onChange={(e) =>
+                        edit((c) => ({ ...c, name: e.target.value }))
+                      }
+                    />
+                  </label>
+                  <label className="pr-field">
+                    <span>Email</span>
+                    <input
+                      type="email"
+                      value={client.email}
+                      onChange={(e) =>
+                        edit((c) => ({ ...c, email: e.target.value }))
+                      }
+                    />
+                  </label>
+                  {client.intake ? <IntakeSnapshot client={client} /> : null}
+                </div>
+              </section>
+
+              <SessionsPanel data={data} client={client} />
+              <PaymentsPanel client={client} />
+
+              <section className="st-panel">
+                <h2>Private notes</h2>
+                <p className="pr-note">
+                  Only ever shown here. Never in presentation mode or the
+                  report.
+                </p>
+                <textarea
+                  className="st-input"
+                  rows={6}
+                  value={client.privateNotes}
+                  onChange={(e) =>
+                    edit((c) => ({ ...c, privateNotes: e.target.value }))
+                  }
+                  style={{ marginTop: "0.5rem" }}
+                />
+              </section>
+
+              <DangerZone client={client} />
+            </div>
+          </details>
+        </div>
+      ) : null}
+
       {/* 1. The guide (one person) or both charts side by side (two people). */}
       {result.ok ? (
-        <section className="st-panel">
+        <section className="st-panel cw-guide">
           <PeopleToggle data={data} client={client} result={result} />
         </section>
       ) : (
@@ -149,143 +306,6 @@ function Workspace({ data, client }: { data: VaultData; client: Client }) {
           </ul>
         </section>
       )}
-
-      {/* After the call: the reasons to be back in touch. */}
-      {result.ok ? (
-        <details className="st-fold kt-fold" open>
-          <summary>
-            Keep in touch{" "}
-            <span>follow-up message, dates coming up, birthday reading</span>
-          </summary>
-          <section className="st-panel">
-            <KeepInTouch
-              client={client}
-              result={result}
-              activeMembers={
-                data.clients.filter((c) => c.plan && !c.plan.endedAt).length
-              }
-            />
-          </section>
-        </details>
-      ) : null}
-
-      {/* 2. Birth details: open until they are complete, then folded to one line. */}
-      <details className="st-fold" open={!result.ok}>
-        <summary>
-          Birth details
-          <span>
-            {client.birth?.date
-              ? `${client.birth.date}${client.birth.timeKnown ? `, ${client.birth.time}` : ", time unknown"} · ${client.birth.placeLabel || "no place yet"}`
-              : "not entered yet"}
-          </span>
-        </summary>
-        <BirthEditor
-          client={client}
-          onSave={(birth) => edit((c) => ({ ...c, birth }))}
-        />
-      </details>
-
-      {/* 3. Every placement, for when you want to look something up. */}
-      {result.ok ? (
-        <details className="st-fold">
-          <summary>
-            Full chart <span>every planet, sign and house, explained</span>
-          </summary>
-          <section className="st-panel">
-            <ChartSection result={result} />
-          </section>
-        </details>
-      ) : null}
-
-      {/* 5. Admin: status, contact, sessions, payments, notes. */}
-      <details className="st-fold">
-        <summary>
-          Records{" "}
-          <span>status, contact, sessions, payments, private notes</span>
-        </summary>
-        <div className="st-records">
-          <>
-            <section className="st-panel">
-              <h2>Lifecycle</h2>
-              <div className="st-lifecycle">
-                {LIFECYCLE.map((s, i) => {
-                  const idx = status ? LIFECYCLE.indexOf(status) : -1;
-                  return (
-                    <button
-                      key={s}
-                      type="button"
-                      className={s === status ? "on" : i < idx ? "done" : ""}
-                      onClick={() => mutate((v) => setStatus(v, client.id, s))}
-                    >
-                      {STATUS_LABEL[s]}
-                    </button>
-                  );
-                })}
-              </div>
-              <details style={{ marginTop: "0.75rem" }}>
-                <summary className="pr-note" style={{ cursor: "pointer" }}>
-                  History
-                </summary>
-                <ul className="st-list" style={{ marginTop: "0.4rem" }}>
-                  {client.statusHistory.map((h, i) => (
-                    <li key={i} className="st-item">
-                      <span>{STATUS_LABEL[h.status]}</span>
-                      <small>{new Date(h.at).toLocaleString()}</small>
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            </section>
-          </>
-
-          <section className="st-panel">
-            <h2>Contact</h2>
-            <div style={{ display: "grid", gap: "0.6rem" }}>
-              <label className="pr-field">
-                <span>Name</span>
-                <input
-                  value={client.name}
-                  onChange={(e) =>
-                    edit((c) => ({ ...c, name: e.target.value }))
-                  }
-                />
-              </label>
-              <label className="pr-field">
-                <span>Email</span>
-                <input
-                  type="email"
-                  value={client.email}
-                  onChange={(e) =>
-                    edit((c) => ({ ...c, email: e.target.value }))
-                  }
-                />
-              </label>
-              {client.intake ? <IntakeSnapshot client={client} /> : null}
-            </div>
-          </section>
-
-          <SessionsPanel data={data} client={client} />
-          <PaymentsPanel client={client} />
-
-          <section className="st-panel">
-            <h2>Private notes</h2>
-            <p className="pr-note">
-              Only ever shown here. Never in presentation mode or the report.
-            </p>
-            <textarea
-              className="st-input"
-              rows={6}
-              value={client.privateNotes}
-              onChange={(e) =>
-                edit((c) => ({ ...c, privateNotes: e.target.value }))
-              }
-              style={{ marginTop: "0.5rem" }}
-            />
-          </section>
-
-          <DangerZone client={client} />
-        </div>
-      </details>
     </>
   );
 }
