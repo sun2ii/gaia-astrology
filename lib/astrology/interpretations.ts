@@ -83,7 +83,7 @@ export const SIGN_MEANING: Record<
   Pisces: { element: "water", mode: "mutable", keywords: "compassionate, dreamy, intuitive, boundary-blurring", style: "feels everything and imagines more" },
 };
 
-/** Whole-sign house themes, 1–12. */
+/** House themes, 1–12 (the same in every house system). */
 export const HOUSE_MEANING: Record<number, { theme: string; explain: string }> = {
   1: { theme: "self and appearance", explain: "how you come across and start things" },
   2: { theme: "money and possessions", explain: "what you earn, own and value" },

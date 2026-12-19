@@ -6,6 +6,8 @@ import { getAstrologyState } from "@/lib/astrology/engine";
 import { calculateChart } from "@/lib/practice/chart";
 import { buildGuide, guideAsText } from "@/lib/practice/sessionGuide";
 import type { Client, VaultData } from "@/lib/practice/types";
+import { DegreeTable } from "./DegreeTable";
+import { RulerTable } from "./RulerTable";
 import { ChartGlance } from "./ChartGlance";
 import { Readings } from "./Readings";
 import { HouseBrowser, PlanetBrowser } from "./ChartBrowser";
@@ -91,6 +93,8 @@ export function SessionGuideBody({
       { id: "elements", label: "Elements" },
       ...(hasHouses ? [{ id: "houses" as const, label: "Houses" }] : []),
       { id: "lines", label: "Flow · Blend · Friction" },
+      { id: "degrees", label: "Degrees" },
+      { id: "rulers", label: "Rulers & contacts" },
       { id: "qa", label: "Questions & answers" },
       { id: "readings", label: "Readings", extra: true },
       { id: "planets", label: "Planet meanings", extra: true },
@@ -282,6 +286,10 @@ export function SessionGuideBody({
           />
         ) : null}
 
+        {current.id === "degrees" ? <DegreeTable chart={result.chart} /> : null}
+
+        {current.id === "rulers" ? <RulerTable chart={result.chart} /> : null}
+
         {current.id === "readings" ? <Readings result={result} /> : null}
 
         {current.id === "planets" ? (
@@ -404,6 +412,8 @@ type PageId =
   | "elements"
   | "houses"
   | "lines"
+  | "degrees"
+  | "rulers"
   | "readings"
   | "planets"
   | "house-meanings"

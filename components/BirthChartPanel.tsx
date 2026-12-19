@@ -1,5 +1,6 @@
 "use client";
 
+import { HOUSE_SYSTEM_LABEL, houseSpanLabel } from "@/lib/astrology/angles";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { Term } from "@/components/Term";
@@ -514,7 +515,7 @@ function ChartView({
               </ul>
 
               <h3>
-                <Term k="house">Houses</Term> (whole-sign)
+                <Term k="house">Houses</Term> ({HOUSE_SYSTEM_LABEL[chart.houseSystem]})
               </h3>
               <ul className="member-list compact">
                 {chart.houses!.map((h) => (
@@ -524,7 +525,7 @@ function ChartView({
                         House {h.number} <small>{HOUSE_MEANING[h.number].theme}</small>
                       </span>
                       <span className="member-where">
-                        {ZODIAC_SYMBOLS[h.sign]} {h.sign}
+                        {ZODIAC_SYMBOLS[h.sign]} {houseSpanLabel(chart.houses!, h.number)}
                       </span>
                     </button>
                     {open === `h-${h.number}` ? (

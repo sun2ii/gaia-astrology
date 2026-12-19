@@ -13,7 +13,7 @@ belongs to, how far away it is and what kind of star it is.
 The same sky is offered three ways: **astronomy** (what is physically above
 you), **astrology** (the Sun, Moon and planets re-labelled on the tropical
 zodiac, with retrograde status and the five major aspects; plus your own
-**birth chart** with rising sign, whole-sign houses and today's transits), and
+**birth chart** with rising sign, Placidus houses and today's transits), and
 **interpretation** (plain-English keyword meanings, kept in one swappable data
 file). The layers are strictly separate: the astrology engine contains no
 horoscope prose, and the astronomy layer is the single source of truth both
@@ -97,8 +97,8 @@ both, side by side, on purpose.
 at your birth date, time and place. The date alone fixes your Sun sign; the
 time and place add the **rising sign** (the zodiac point coming up over the
 eastern horizon at that minute) and the **houses** (twelve areas of life
-counted from the rising sign; V1 uses the whole-sign system, the oldest and
-simplest). **Transits** compare where the planets are *now* with where they
+starting at the rising degree; the default is Placidus, with whole-sign
+houses as the fallback near the poles). **Transits** compare where the planets are *now* with where they
 were in your chart — that is the raw material daily horoscopes are written
 from. Each item can be tapped for a short plain-English note. Birth data stays
 in your browser (localStorage) and is never sent anywhere.
@@ -169,7 +169,7 @@ lib/
     zodiac.ts                ecliptic longitude -> sign + degree (tropical)
     aspects.ts               aspect table (data) + findAspects()
     engine.ts                getAstrologyState(): sky state in, astrology state out — no prose
-    angles.ts                Ascendant, Midheaven, whole-sign houses
+    angles.ts                Ascendant, Midheaven, Placidus and whole-sign houses
     natal.ts                 birth chart (same engine, birth instant) and transits
     interpretations.ts       the ONLY file with meanings: keyword data + sentence composition
     glossary.ts              two-sentence definitions for the <Term> component
@@ -317,12 +317,16 @@ separating. Positions are geocentric apparent, equinox of date — the standard
 astrological convention. The aspect table (angles and orbs) is data in
 `lib/astrology/aspects.ts`, so another tradition is another table.
 
-Also built: Ascendant and Midheaven, whole-sign houses, natal charts, transits
+Also built: Ascendant and Midheaven, Placidus and whole-sign houses, natal charts, transits
 (orb 3°), and a keyword interpretation layer (`lib/astrology/interpretations.ts`)
 composed into sentences at display time.
 
-Not built: other house systems (Placidus, Koch…), synastry, dignities, nodes,
-Chiron, progressions, sidereal zodiacs, and long-form interpretation text.
+Also built: the lunar nodes (true or mean), Black Moon Lilith, Chiron, Ceres,
+Pallas, Juno and Vesta; rulerships, the chart ruler and essential dignities;
+aspects to the Ascendant and Midheaven; and chart conventions (house system,
+node, rulers, orbs) that the studio can change in its settings.
+
+Not built: other house systems (Koch, Equal…), progressions, sidereal zodiacs, and long-form interpretation text.
 Interpretation is deliberately keyword-level and lives in one file so a
 different tradition or tone is a file swap, never an engine change.
 

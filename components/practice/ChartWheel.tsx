@@ -5,6 +5,7 @@ import { HOUSE_ICON } from "./HouseIcon";
 import { refHref, useRefTarget } from "@/components/learn/RefLink";
 import { BODY_INFO, type SolarSystemBodyId } from "@/lib/astronomy/solarSystem";
 import { SIGN_MEANING } from "@/lib/astrology/interpretations";
+import { ALWAYS_BACKWARDS, POINT_INFO, type ChartPointId } from "@/lib/astrology/points";
 import type { AspectName } from "@/lib/astrology/types";
 import { ZODIAC_SIGNS, type ZodiacSign } from "@/lib/astrology/types";
 import { SIGN_GLYPH } from "@/lib/practice/glyphs";
@@ -18,6 +19,13 @@ export type WheelBody = {
   retrograde?: boolean;
   sign?: string;
 };
+/** A chart point that is not a planet (nodes, Lilith, Chiron, asteroids). Drawn smaller, in the same ring. */
+export type WheelPoint = {
+  id: ChartPointId;
+  longitude: number;
+  retrograde?: boolean;
+  sign?: string;
+};
 export type WheelAspect = {
   a: SolarSystemBodyId;
   b: SolarSystemBodyId;
@@ -26,11 +34,13 @@ export type WheelAspect = {
 
 type Props = {
   bodies: WheelBody[];
+  /** North Node, Chiron and Pallas, when the chart has them. */
+  points?: WheelPoint[];
   aspects?: WheelAspect[];
   /** Ecliptic longitudes of the angles; omitted when the birth time is unknown. */
   ascendant?: number;
   midheaven?: number;
-  /** Whole-sign house cusps (start longitude of each house's sign), house 1 first. */
+  /** House cusps (the longitude where each house begins), house 1 first. */
   houseCusps?: number[];
   highlight?: Highlight;
   onSelectBody?: (id: SolarSystemBodyId) => void;
@@ -71,6 +81,7 @@ const DEG = Math.PI / 180;
  */
 export function ChartWheel({
   bodies,
+  points = [],
   aspects = [],
   ascendant,
   midheaven,
@@ -94,6 +105,7 @@ export function ChartWheel({
   const target = useRefTarget();
   /** The planet under the mouse: shown as a small label card on the wheel. */
   const [tip, setTip] = useState<SolarSystemBodyId | null>(null);
+  const [pointTip, setPointTip] = useState<ChartPointId | null>(null);
   const houseAt = (lon: number): number | null => {
     if (!houseCusps || houseCusps.length !== 12) return null;
     for (let i = 0; i < 12; i++) {
@@ -133,21 +145,36 @@ export function ChartWheel({
     !hasHl || highlight?.angles?.includes(k);
 
   // Where each glyph is drawn. Planets close together are spread apart so they stay readable,
-  // but a glyph never leaves its own sign: a planet at 29° Aries is drawn inside the Aries slice,
-  // not pushed over the line into Taurus (and so into the wrong house). The tick on the ring
-  // still marks the exact position.
-  const spread = (list: WheelBody[]) => {
-    const out = new Map<SolarSystemBodyId, number>();
+  // but a glyph never crosses a sign boundary or a house cusp: a planet at 29° Aries is drawn
+  // inside the Aries slice, and a planet just short of a house cusp stays on its own side of
+  // the line. The tick on the ring still marks the exact position.
+  const spread = (list: { id: string; longitude: number }[]) => {
+    const out = new Map<string, number>();
     const norm = (lon: number) => ((lon % 360) + 360) % 360;
-    const bySign = new Map<number, WheelBody[]>();
+    // Every edge a glyph must not cross, in order. 0° is always one, so no slot wraps past 360°.
+    const edges = [
+      ...new Set([
+        ...Array.from({ length: 12 }, (_, i) => i * 30),
+        ...(houseCusps ?? []).map(norm),
+      ]),
+    ].sort((x, y) => x - y);
+    const slotOf = (lon: number) => {
+      let k = 0;
+      while (k + 1 < edges.length && edges[k + 1] <= lon) k++;
+      return k;
+    };
+    const bySlot = new Map<number, { id: string; longitude: number }[]>();
     for (const item of list) {
-      const k = Math.floor(norm(item.longitude) / 30);
-      bySign.set(k, [...(bySign.get(k) ?? []), item]);
+      const k = slotOf(norm(item.longitude));
+      bySlot.set(k, [...(bySlot.get(k) ?? []), item]);
     }
-    for (const [k, group] of bySign) {
+    for (const [k, group] of bySlot) {
       group.sort((x, y) => norm(x.longitude) - norm(y.longitude));
-      const lo = k * 30 + 4;
-      const hi = k * 30 + 26;
+      const start = edges[k];
+      const end = edges[k + 1] ?? 360;
+      const pad = Math.min(4, (end - start) / 4);
+      const lo = start + pad;
+      const hi = end - pad;
       const gap =
         group.length > 1 ? Math.min(8, (hi - lo) / (group.length - 1)) : 0;
       const pos = group.map((item) =>
@@ -164,7 +191,8 @@ export function ChartWheel({
     }
     return out;
   };
-  const display = spread(bodies);
+  // Planets and points share the ring, so they are spread together and never overlap.
+  const display = spread([...bodies, ...points]);
 
   const bodyLon = new Map(bodies.map((b) => [b.id, b.longitude]));
 
@@ -227,12 +255,15 @@ export function ChartWheel({
         const n = i + 1;
         const [x1, y1] = xy(cusp, R_ASPECT);
         const [x2, y2] = xy(cusp, R_SIGN);
-        const [tx, ty] = xy(cusp + 15, (R_HOUSE + R_SIGN) / 2);
+        // Houses are not all 30° wide (Placidus), so each runs to the next cusp.
+        const span = (houseCusps[(i + 1) % houseCusps.length] - cusp + 360) % 360;
+        const end = cusp + span;
+        const [tx, ty] = xy(cusp + span / 2, (R_HOUSE + R_SIGN) / 2);
         // Every life area gets a band segment; the ones that hold a planet are brighter.
         const occupied = bodies.some(
-          (b) => (((b.longitude - cusp) % 360) + 360) % 360 < 30,
+          (b) => (((b.longitude - cusp) % 360) + 360) % 360 < span,
         );
-        const areaBand = `M${xy(cusp, R_HOUSE).join(",")} A${R_HOUSE},${R_HOUSE} 0 0 0 ${xy(cusp + 30, R_HOUSE).join(",")} L${xy(cusp + 30, R_SIGN).join(",")} A${R_SIGN},${R_SIGN} 0 0 1 ${xy(cusp, R_SIGN).join(",")} Z`;
+        const areaBand = `M${xy(cusp, R_HOUSE).join(",")} A${R_HOUSE},${R_HOUSE} 0 0 0 ${xy(end, R_HOUSE).join(",")} L${xy(end, R_SIGN).join(",")} A${R_SIGN},${R_SIGN} 0 0 1 ${xy(cusp, R_SIGN).join(",")} Z`;
         return (
           <g
             key={n}
@@ -245,7 +276,7 @@ export function ChartWheel({
             {litHouse(n) ? (
               <path
                 className="wheel-house-fill"
-                d={`M${xy(cusp, R_HOUSE).join(",")} A${R_HOUSE},${R_HOUSE} 0 0 0 ${xy(cusp + 30, R_HOUSE).join(",")} L${xy(cusp + 30, R_SIGN).join(",")} A${R_SIGN},${R_SIGN} 0 0 1 ${xy(cusp, R_SIGN).join(",")} Z`}
+                d={`M${xy(cusp, R_HOUSE).join(",")} A${R_HOUSE},${R_HOUSE} 0 0 0 ${xy(end, R_HOUSE).join(",")} L${xy(end, R_SIGN).join(",")} A${R_SIGN},${R_SIGN} 0 0 1 ${xy(cusp, R_SIGN).join(",")} Z`}
               />
             ) : null}
             <line x1={x1} y1={y1} x2={x2} y2={y2} />
@@ -426,6 +457,91 @@ export function ChartWheel({
           </g>
         );
       })}
+
+      {/* Points: North Node, Chiron, Pallas. Same ring as the planets, smaller and quieter. */}
+      {points.map((p) => {
+        const shown = display.get(p.id) ?? p.longitude;
+        const [x, y] = xy(shown, R_BODY);
+        const [tx, ty] = xy(p.longitude, R_SIGN);
+        const [ix, iy] = xy(p.longitude, R_SIGN - 5);
+        const info = POINT_INFO[p.id];
+        return (
+          <g
+            key={p.id}
+            className={`wheel-point ${p.id}${links ? " clickable" : ""}`}
+            onClick={links ? () => open("/learn/concepts/points") : undefined}
+            tabIndex={0}
+            aria-label={`${info.name}${p.sign ? ` in ${p.sign}` : ""}`}
+            onMouseEnter={() => setPointTip(p.id)}
+            onMouseLeave={() => setPointTip(null)}
+            onFocus={() => setPointTip(p.id)}
+            onBlur={() => setPointTip(null)}
+          >
+            <line className="wheel-body-tick" x1={tx} y1={ty} x2={ix} y2={iy} />
+            <circle className="wheel-body-hit" cx={x} cy={y} r={9} />
+            <text className="wheel-glyph" x={x} y={y}>
+              {info.symbol}
+            </text>
+            {hideDegrees ? null : (
+              <text
+                className="wheel-deg"
+                x={xy(shown, R_BODY - 15)[0]}
+                y={xy(shown, R_BODY - 15)[1]}
+              >
+                {Math.floor(p.longitude % 30)}°
+                {p.retrograde && !ALWAYS_BACKWARDS.includes(p.id) ? "℞" : ""}
+              </text>
+            )}
+          </g>
+        );
+      })}
+
+      {/* Hover card for a point: what it is, what it stands for, where it sits. */}
+      {pointTip
+        ? (() => {
+            const p = points.find((x) => x.id === pointTip);
+            if (!p) return null;
+            const info = POINT_INFO[p.id];
+            const [x, y] = xy(display.get(p.id) ?? p.longitude, R_BODY);
+            const h = houseAt(p.longitude);
+            const where = [
+              p.sign ? `in ${p.sign} ${Math.floor(p.longitude % 30)}°` : null,
+              h ? `house ${h} · ${HOUSE_SHORT[h]}` : null,
+            ]
+              .filter(Boolean)
+              .join(" · ");
+            const w =
+              Math.max(
+                info.name.length * 6.4 + 22,
+                info.meaning.length * 4.9,
+                where.length * 4.9,
+              ) + 16;
+            const hgt = where ? 46 : 34;
+            const left = Math.min(Math.max(x - w / 2, -198), 198 - w);
+            const top = y > 120 ? y - hgt - 16 : y + 16;
+            return (
+              <g className="wheel-tip" pointerEvents="none">
+                <rect x={left} y={top} width={w} height={hgt} rx={5} />
+                <text className="wheel-tip-name" x={left + 8} y={top + 14}>
+                  {info.symbol}{" "}
+                  <tspan className="wheel-tip-strong">{info.name}</tspan>
+                </text>
+                <text className="wheel-tip-line" x={left + 8} y={top + 27}>
+                  {info.meaning}
+                </text>
+                {where ? (
+                  <text
+                    className="wheel-tip-line dim"
+                    x={left + 8}
+                    y={top + 39}
+                  >
+                    {where}
+                  </text>
+                ) : null}
+              </g>
+            );
+          })()
+        : null}
 
       {/* Hover card: which planet this is, what it stands for, where it sits. */}
       {tip

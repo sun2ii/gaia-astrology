@@ -165,15 +165,15 @@ export function SkyReveal({
 
   return (
     <figure
-      className={`sr is-${phase} sr-${sky.light}${timeKnown ? "" : " sr-notime"}`}
+      className={`skr is-${phase} skr-${sky.light}${timeKnown ? "" : " skr-notime"}`}
       aria-label={`The sky over ${place} on ${date}${time ? ` at ${time}` : ""}`}
     >
-      <div className="sr-stage">
-        <svg viewBox="-200 -200 400 400" className="sr-dome" role="img">
+      <div className="skr-stage">
+        <svg viewBox="-200 -200 400 400" className="skr-dome" role="img">
           <title>{`The sky over ${place} on ${date}${time ? `, ${time}` : ""}`}</title>
           <defs>
             <radialGradient
-              id="sr-glow"
+              id="skr-glow"
               cx="0"
               cy="0"
               r={R}
@@ -183,21 +183,21 @@ export function SkyReveal({
               <stop offset="0.75" stopColor="#0a0d22" />
               <stop offset="1" stopColor="#05060f" />
             </radialGradient>
-            <clipPath id="sr-clip">
+            <clipPath id="skr-clip">
               <circle r={R} />
             </clipPath>
           </defs>
-          <circle r={R} className="sr-bg" fill="url(#sr-glow)" />
-          <g clipPath="url(#sr-clip)">
-            <g className="sr-turn" key={run}>
-              <path d={sky.lines} className="sr-lines" />
+          <circle r={R} className="skr-bg" fill="url(#skr-glow)" />
+          <g clipPath="url(#skr-clip)">
+            <g className="skr-turn" key={run}>
+              <path d={sky.lines} className="skr-lines" />
               {sky.stars.map((s) => (
                 <circle
                   key={s.id}
                   cx={s.x}
                   cy={s.y}
                   r={s.r}
-                  className="sr-star"
+                  className="skr-star"
                   style={{
                     opacity: Math.max(0.35, Math.min(1, 1.25 - s.mag * 0.17)),
                   }}
@@ -208,7 +208,7 @@ export function SkyReveal({
               ? sky.up.map((b) => (
                   <g
                     key={b.id}
-                    className={`sr-body sr-${b.id}`}
+                    className={`skr-body skr-${b.id}`}
                     transform={`translate(${b.x.toFixed(1)} ${b.y.toFixed(1)})`}
                     style={
                       { "--pc": `var(--p-${b.id})` } as React.CSSProperties
@@ -224,9 +224,9 @@ export function SkyReveal({
                 ))
               : null}
           </g>
-          <circle r={R} className={`sr-rim${showHorizon ? " on" : ""}`} />
+          <circle r={R} className={`skr-rim${showHorizon ? " on" : ""}`} />
           {showHorizon ? (
-            <g className="sr-compass">
+            <g className="skr-compass">
               <text x={0} y={-R - 10}>
                 N
               </text>
@@ -242,23 +242,23 @@ export function SkyReveal({
             </g>
           ) : null}
         </svg>
-        <div className="sr-year" aria-live="off">
+        <div className="skr-year" aria-live="off">
           {reached("settle") ? null : year}
         </div>
       </div>
 
-      <figcaption className="sr-caption">
-        <p className="sr-where">
+      <figcaption className="skr-caption">
+        <p className="skr-where">
           <span>{place}</span>
           <span>{date}</span>
           {time ? <span>{time}</span> : null}
         </p>
-        <p className="sr-words">
+        <p className="skr-words">
           On the day you were born,
           <br />
           <em>the sky looked like this.</em>
         </p>
-        <ul className="sr-notes">
+        <ul className="skr-notes">
           {!timeKnown ? (
             <li>
               Without a birth time we can&apos;t place your horizon, so this
@@ -294,7 +294,7 @@ export function SkyReveal({
             </>
           )}
         </ul>
-        <div className="sr-controls">
+        <div className="skr-controls">
           {phase === "words" ? (
             <button
               type="button"

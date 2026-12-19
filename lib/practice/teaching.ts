@@ -1,7 +1,7 @@
 /**
  * PRACTICE · TEACHING: first-principles material for Learn Mode.
  *
- * Interpretive teaching data (traditional Western astrology, whole-sign
+ * Interpretive teaching data (traditional Western astrology, Placidus
  * houses), written for an adult learning the craft and starting a practice.
  * Like lib/learn/signs.ts this is data the engine never reads. It adds what
  * the reference files lack: how to derive a meaning from its parts, how to
@@ -257,7 +257,7 @@ export const POINT_TEACHING: Record<PointId, PointTeaching> = {
   midheaven: {
     fn: "how you aim for visibility, contribution and a public role",
     astronomy:
-      "The Midheaven is the point of the zodiac crossing the meridian, the highest part of the sky, at the moment of birth; like the Ascendant it moves through all twelve signs in a day, so it requires an exact birth time, and in whole-sign houses it often falls in the 9th, 10th or 11th house.",
+      "The Midheaven is the point of the zodiac crossing the meridian, the highest part of the sky, at the moment of birth; like the Ascendant it moves through all twelve signs in a day, so it requires an exact birth time; in Placidus houses it is the start of the 10th house.",
     communicate: [
       "Some people with a {sign} Midheaven find that the roles which suit them publicly call for {sign} qualities.",
       "You may notice that what you want to be recognised for has a {sign} tone, whatever your actual job title.",
@@ -272,7 +272,7 @@ export const POINT_TEACHING: Record<PointId, PointTeaching> = {
     mistakes: [
       "Using the Midheaven without a reliable birth time; if the time is unknown or rounded, say so and do not build a reading on it.",
       "Naming a specific career from the Midheaven; describe the qualities of a fitting public role and never give career or financial advice.",
-      "Assuming the Midheaven always sits in the 10th house; in whole-sign houses it can fall elsewhere, and both the 10th sign and the Midheaven's own sign deserve attention.",
+      "Assuming every house system agrees about it; in Placidus the Midheaven is the start of the 10th house, but in whole-sign houses it can fall in the 9th or 11th.",
     ],
   },
 };
@@ -469,7 +469,7 @@ export type HouseTeaching = {
 export const HOUSE_TEACHING: Record<number, HouseTeaching> = {
   1: {
     derivation:
-      "The 1st is the rising sign itself, the part of the sky emerging over the eastern horizon at birth, so tradition reads it as the self coming into view; its natural sign is Aries (beginnings) and it faces the 7th, self opposite other.",
+      "The 1st begins at the Ascendant, the part of the sky emerging over the eastern horizon at birth, so tradition reads it as the self coming into view; its natural sign is Aries (beginnings) and it faces the 7th, self opposite other.",
     questions: [
       "How do you tend to start things in your life?",
       "How has your sense of your own body and presence changed over time?",
@@ -517,7 +517,7 @@ export const HOUSE_TEACHING: Record<number, HouseTeaching> = {
   },
   7: {
     derivation:
-      "The 7th is the sign setting on the western horizon at birth, exactly opposite the rising self, so it represents the other person in one-to-one relationships, both partners and open rivals; its natural sign is Libra.",
+      "The 7th begins at the point setting on the western horizon at birth, exactly opposite the rising self, so it represents the other person in one-to-one relationships, both partners and open rivals; its natural sign is Libra.",
     questions: [
       "What qualities do you look for in close partners?",
       "What do your significant relationships tend to teach you about yourself?",
@@ -541,7 +541,7 @@ export const HOUSE_TEACHING: Record<number, HouseTeaching> = {
   },
   10: {
     derivation:
-      "The 10th is the sign at or near the top of the chart, closest to where the Sun stands at midday, so it represents what is most visible: public role, reputation and achievement; its natural sign is Capricorn, and it faces the 4th, public opposite private.",
+      "The 10th begins at the top of the chart, closest to where the Sun stands at midday, so it represents what is most visible: public role, reputation and achievement; its natural sign is Capricorn, and it faces the 4th, public opposite private.",
     questions: [
       "What role do you want to play in the wider world?",
       "How do you relate to authority, both holding it and answering to it?",
@@ -557,7 +557,7 @@ export const HOUSE_TEACHING: Record<number, HouseTeaching> = {
   },
   12: {
     derivation:
-      "The 12th is the sign that rose just before the Ascendant, already above the horizon but out of view of the self, and averse to the 1st, so it holds what is hidden, solitary or undone; its natural sign is Pisces, and it faces the 6th.",
+      "The 12th is the part of the sky that rose just before the Ascendant, already above the horizon but out of view of the self, and averse to the 1st, so it holds what is hidden, solitary or undone; its natural sign is Pisces, and it faces the 6th.",
     questions: [
       "What do you need time alone for?",
       "What parts of yourself are easier to see in hindsight than in the moment?",

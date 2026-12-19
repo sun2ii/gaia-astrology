@@ -6,6 +6,7 @@
  *   Vault          everything private, encrypted as one blob on the practitioner's device
  */
 
+import type { ChartConventions } from "@/lib/astrology/conventions";
 export const INTERESTS = [
   "Identity",
   "Relationships",
@@ -187,6 +188,8 @@ export type PrivateSettings = {
   /** Placeholders: {name} {date} {time} {duration} {price} {gcash} {practitioner} */
   confirmationTemplate: string;
   reportFooter: string;
+  /** House system, node, rulers, orbs and wheel points. Absent in older vaults: the defaults apply. */
+  chart?: Partial<ChartConventions>;
 };
 
 export type VaultData = {

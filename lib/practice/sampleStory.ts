@@ -8,6 +8,7 @@
  * reading engine uses; only the sentences are shorter. Nothing here is hand-written about
  * one person, so it stays true if the sample chart changes.
  */
+import { houseRulers } from "@/lib/astrology/rulership";
 import { BODY_INFO, type SolarSystemBodyId } from "@/lib/astronomy/solarSystem";
 import { SIGN_MEANING } from "@/lib/astrology/interpretations";
 import type { NatalChart } from "@/lib/astrology/natal";
@@ -270,6 +271,14 @@ export function buildStory(
     .map((h) => h.n)
     .sort((a, b) => a - b);
   const RANK = ["strongest", "strong", "next"];
+  // An empty house is read through its ruler: the planet that rules the sign it begins in.
+  const rulerOf = chart.houses ? houseRulers(chart.houses, chart.planets) : [];
+  const emptyHouseLine = (n: number, sign: ZodiacSign) => {
+    const r = rulerOf.find((x) => x.house === n);
+    const style = `No planet sits here, so read it through ${sign}, the sign it begins in: ${list(kw(sign, 2))}.`;
+    if (!r || !r.rulerHouse) return style;
+    return `${style} ${sign} is ruled by ${BODY_INFO[r.ruler].name}, which sits in ${r.rulerSign}${r.inOwnHouse ? " in this same house" : ` in the ${HOUSE_SHORT[r.rulerHouse].toLowerCase()} house, so this area is steered from there`}.`;
+  };
   const areaRow = (n: number): StoryRow => {
     const bodies = inHouse(n);
     const sign = chart.houses!.find((h) => h.number === n)!.sign;
@@ -280,7 +289,7 @@ export function buildStory(
       tag: `${RANK[areaNumbers.indexOf(n)] ? `${RANK[areaNumbers.indexOf(n)]} · ` : ""}${bodies.length ? bodies.map((b) => `${BODY_INFO[b].symbol} ${BODY_INFO[b].name}`).join(", ") : `no planets, ${sign}`}`,
       text: bodies.length
         ? `${whose} ${list(bodies.map((b) => PART[b].noun))} ${bodies.length > 1 ? "show" : "shows"} up most in ${AREA[n].toLowerCase()}.`
-        : `No planet sits here, so it borrows ${sign}'s style: ${list(kw(sign, 2))}.`,
+        : emptyHouseLine(n, sign),
     };
   };
   const areas: StoryStep = {

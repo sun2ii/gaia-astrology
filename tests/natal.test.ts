@@ -1,6 +1,15 @@
 import { EquatorFromVector, Horizon, Observer as EngineObserver, RotateVector, Rotation_ECT_EQD, Spherical, VectorFromSphere } from "astronomy-engine";
 import { describe, expect, it } from "vitest";
-import { getChartAngles, houseOf, localSiderealTimeDeg, obliquityDeg, wholeSignHouses } from "@/lib/astrology/angles";
+import {
+  anglesFromSiderealTime,
+  getChartAngles,
+  getHouses,
+  houseOf,
+  localSiderealTimeDeg,
+  obliquityDeg,
+  placidusHouses,
+  wholeSignHouses,
+} from "@/lib/astrology/angles";
 import { getAstrologyState } from "@/lib/astrology/engine";
 import { ASPECT_MEANING, BODY_MEANING, HOUSE_MEANING, SIGN_MEANING, aspectSentence, bodyInSign } from "@/lib/astrology/interpretations";
 import { findTransits, getNatalChart, type BirthData } from "@/lib/astrology/natal";
@@ -66,6 +75,49 @@ describe("chart angles", () => {
     expect(houseOf(200, houses).number).toBe(2); // Libra
     expect(houseOf(149, houses).number).toBe(12); // Leo
   });
+
+  // Reference cusps from Swiss Ephemeris (swe.houses_armc, system "P"), obliquity 23.44°.
+  const PLACIDUS_REFERENCE: [ramc: number, latitude: number, cusps: number[]][] = [
+    [100, 38.58, [188.0951, 215.0858, 245.859, 279.1895, 312.2772, 342.3338, 8.0951, 35.0858, 65.859, 99.1895, 132.2772, 162.3338]],
+    [250, 51.5, [316.6302, 16.9579, 50.4001, 71.5341, 89.0753, 107.8773, 136.6302, 196.9579, 230.4001, 251.5341, 269.0753, 287.8773]],
+    [10, -33.87, [83.7599, 118.1955, 156.1323, 190.8788, 219.0546, 242.3226, 263.7599, 298.1955, 336.1323, 10.8788, 39.0546, 62.3226]],
+    [333.3, 14.6, [70.942, 96.9656, 122.7834, 151.2691, 183.7366, 218.1982, 250.942, 276.9656, 302.7834, 331.2691, 3.7366, 38.1982]],
+    [181, 60, [236.0563, 268.6829, 319.3491, 1.0899, 26.799, 43.6817, 56.0563, 88.6829, 139.3491, 181.0899, 206.799, 223.6817]],
+  ];
+
+  it("Placidus cusps match Swiss Ephemeris in both hemispheres and at high latitude", () => {
+    for (const [ramc, latitude, expected] of PLACIDUS_REFERENCE) {
+      const houses = placidusHouses(anglesFromSiderealTime(ramc, 23.44, latitude), latitude)!;
+      expect(houses.map((h) => h.number)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+      houses.forEach((h, i) => expect(h.cuspLongitude).toBeCloseTo(expected[i], 3));
+    }
+  });
+
+  it("Placidus starts house 1 at the Ascendant and house 10 at the Midheaven, with edges inside signs", () => {
+    const angles = anglesFromSiderealTime(100, 23.44, 38.58);
+    const houses = placidusHouses(angles, 38.58)!;
+    expect(houses[0].cuspLongitude).toBeCloseTo(angles.ascendant.longitude, 9);
+    expect(houses[9].cuspLongitude).toBeCloseTo(angles.midheaven.longitude, 9);
+    expect(houses[0].sign).toBe(angles.ascendant.sign);
+    // Not 1:1 with the signs: the cusps do not sit on sign boundaries and the houses are unequal.
+    expect(houses.every((h) => h.cuspLongitude % 30 > 0.01)).toBe(true);
+    const spans = houses.map((h, i) => (houses[(i + 1) % 12].cuspLongitude - h.cuspLongitude + 360) % 360);
+    expect(Math.max(...spans) - Math.min(...spans)).toBeGreaterThan(1);
+    expect(spans.reduce((a, b) => a + b, 0)).toBeCloseTo(360, 6);
+    // A planet just past a cusp is in that house; just before it, in the previous one.
+    expect(houseOf(houses[4].cuspLongitude + 0.5, houses).number).toBe(5);
+    expect(houseOf(houses[4].cuspLongitude - 0.5, houses).number).toBe(4);
+    expect(houseOf(houses[0].cuspLongitude - 0.5, houses).number).toBe(12);
+  });
+
+  it("falls back to whole-sign houses inside the polar circles, where Placidus is undefined", () => {
+    const angles = anglesFromSiderealTime(100, 23.44, 69.65); // Tromsø
+    expect(placidusHouses(angles, 69.65)).toBeNull();
+    const drawn = getHouses(angles, 69.65, "placidus");
+    expect(drawn.system).toBe("whole-sign");
+    expect(drawn.houses[0].sign).toBe(angles.ascendant.sign);
+    expect(getHouses(anglesFromSiderealTime(100, 23.44, 38.58), 38.58, "whole-sign").system).toBe("whole-sign");
+  });
 });
 
 describe("birth chart", () => {
@@ -83,6 +135,17 @@ describe("birth chart", () => {
     expect(chart.angles).toBeDefined();
     expect(chart.houses).toHaveLength(12);
     for (const p of chart.planets) expect(p.house?.number).toBeGreaterThanOrEqual(1);
+  });
+
+  it("draws Placidus houses by default and whole-sign houses on request", () => {
+    const chart = getNatalChart(birth);
+    expect(chart.houseSystem).toBe("placidus");
+    expect(chart.houses![0].cuspLongitude).toBeCloseTo(chart.angles!.ascendant.longitude, 9);
+    for (const p of chart.planets) expect(p.house).toBe(houseOf(p.longitude, chart.houses!));
+
+    const whole = getNatalChart({ ...birth, houseSystem: "whole-sign" });
+    expect(whole.houseSystem).toBe("whole-sign");
+    expect(whole.houses!.every((h) => h.cuspLongitude % 30 === 0)).toBe(true);
   });
 
   it("omits angles and houses when the birth time is unknown", () => {

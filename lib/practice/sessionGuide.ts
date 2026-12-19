@@ -9,7 +9,11 @@
  * language in plain English: a starting point for a conversation, not a verdict.
  */
 import { BODY_INFO, type SolarSystemBodyId } from "@/lib/astronomy/solarSystem";
+import { HOUSE_SYSTEM_LABEL, houseSpanLabel } from "@/lib/astrology/angles";
 import { findTransits, type NatalChart } from "@/lib/astrology/natal";
+import { getConventions } from "@/lib/astrology/conventions";
+import { POINT_INFO } from "@/lib/astrology/points";
+import { DIGNITY_LABEL, dignitiesOf, dignityOf, houseRulers, interceptedSigns } from "@/lib/astrology/rulership";
 import type {
   AspectName,
   AstrologyState,
@@ -471,6 +475,15 @@ export function buildGuide({
   const top = chart.houses
     ? Math.max(...chart.houses.map((h) => weightOf(h.number)))
     : 0;
+  // An empty house is read through its ruler: the planet ruling the sign it begins in.
+  const rulerList = chart.houses ? houseRulers(chart.houses, chart.planets) : [];
+  const rulerNote = (n: number) => {
+    const r = rulerList.find((x) => x.house === n);
+    if (!r || !r.rulerHouse) return "";
+    return r.inOwnHouse
+      ? `; its ruler ${nm(r.ruler)} is here in ${r.rulerSign}`
+      : `; its ruler ${nm(r.ruler)} is in ${r.rulerSign}, in ${HOUSE_SHORT[r.rulerHouse].toLowerCase()} (house ${r.rulerHouse})`;
+  };
   const houses: GuideHouse[] = (chart.houses ?? []).map((h) => {
     const here = inHouse(h.number);
     return {
@@ -481,7 +494,7 @@ export function buildGuide({
       covers: cap(PLACE[h.number]),
       note: here.length
         ? `Their ${here.map((b) => PART[b].noun).join(" and ")} ${here.length > 1 ? "show" : "shows"} up here.`
-        : `Quiet. Handled in a ${h.sign} way.`,
+        : `Quiet. Handled in a ${h.sign} way${rulerNote(h.number)}.`,
       strong: here.length > 0 && weightOf(h.number) === top,
     };
   });
@@ -563,6 +576,12 @@ export function chartFacts(chart: NatalChart): string[] {
         `- ${nm(p.body)}: ${p.zodiac.sign} ${deg(p.longitude)}${p.retrograde ? " retrograde" : ""}${p.house ? `, house ${p.house.number} (${HOUSE_SHORT[p.house.number]})` : ""}`,
     ),
   ];
+  out.push(
+    ...chart.points.map(
+      (p) =>
+        `- ${p.name}: ${p.zodiac.sign} ${deg(p.longitude)}${p.house ? `, house ${p.house.number} (${HOUSE_SHORT[p.house.number]})` : ""}`,
+    ),
+  );
   if (chart.angles)
     out.push(
       `- Rising: ${chart.angles.ascendant.sign} ${deg(chart.angles.ascendant.longitude)}`,
@@ -571,9 +590,61 @@ export function chartFacts(chart: NatalChart): string[] {
   if (chart.houses)
     out.push(
       "",
-      "HOUSES (whole-sign)",
+      `HOUSES (${HOUSE_SYSTEM_LABEL[chart.houseSystem]}; each house is listed with the stretch of the zodiac it covers)`,
       ...chart.houses.map(
-        (h) => `- House ${h.number} (${HOUSE_SHORT[h.number]}): ${h.sign}`,
+        (h) =>
+          `- House ${h.number} (${HOUSE_SHORT[h.number]}): ${houseSpanLabel(chart.houses!, h.number)}`,
+      ),
+    );
+  if (chart.houses) {
+    const rulers = houseRulers(chart.houses, chart.planets);
+    const at = (r: (typeof rulers)[number]) =>
+      `${nm(r.ruler)} in ${r.rulerSign}${r.rulerHouse ? `, house ${r.rulerHouse}` : ""}`;
+    out.push(
+      "",
+      `CHART RULER: ${at(rulers[0])} (rules ${rulers[0].sign}, the rising sign)`,
+      "",
+      `HOUSE RULERS (${getConventions().rulers} rulers)`,
+      ...rulers.map(
+        (r) =>
+          `- House ${r.house} (${HOUSE_SHORT[r.house]}) begins in ${r.sign}: ruler ${at(r)}${r.rulers.other ? ` (${r.rulers.primary === r.rulers.modern ? "traditional" : "modern"} ruler ${nm(r.rulers.other)})` : ""}`,
+      ),
+    );
+  }
+  const intercepted = chart.houses ? interceptedSigns(chart.houses) : [];
+  if (intercepted.length)
+    out.push(
+      "",
+      `INTERCEPTED SIGNS: ${intercepted.map((x) => `${x.sign} inside house ${x.house}`).join(", ")}`,
+    );
+  const dignified = chart.planets.filter((p) => dignityOf(p.body, p.zodiac.sign));
+  if (dignified.length)
+    out.push(
+      "",
+      "DIGNITIES",
+      ...dignified.map(
+        (p) =>
+          `- ${nm(p.body)} in ${p.zodiac.sign}: ${dignitiesOf(p.body, p.zodiac.sign)
+            .map((d) => DIGNITY_LABEL[d].word.toLowerCase())
+            .join(" and ")}`,
+      ),
+    );
+  if (chart.angleAspects.length)
+    out.push(
+      "",
+      "PLANETS ON THE ANGLES (tightest first)",
+      ...chart.angleAspects.map(
+        (a) =>
+          `- ${nm(a.body)} ${a.name} ${a.point === "ascendant" ? "Ascendant" : "Midheaven"}, ${a.orb.toFixed(1)}° from exact`,
+      ),
+    );
+  if (chart.pointAspects.length)
+    out.push(
+      "",
+      "ASPECTS TO THE POINTS (tightest first)",
+      ...chart.pointAspects.map(
+        (a) =>
+          `- ${POINT_INFO[a.point].name} ${a.name} ${nm(a.body)}, ${a.orb.toFixed(1)}° from exact`,
       ),
     );
   out.push(
@@ -665,7 +736,7 @@ export function aiPrompt(
     "5. How their Chinese zodiac sign and the astrocartography places below fit the same story, in three sentences.",
     "6. Three things NOT to say (anything predictive, medical, financial, or that could frighten them).",
     "",
-    "Plain everyday language, no jargon without a five-word explanation. Western tropical zodiac, whole-sign houses. Treat it as a symbolic tradition for reflection, not prediction.",
+    `Plain everyday language, no jargon without a five-word explanation. Western tropical zodiac, ${HOUSE_SYSTEM_LABEL[chart.houseSystem]} houses. Treat it as a symbolic tradition for reflection, not prediction.`,
     "",
     "=== CHART ===",
     ...chartFacts(chart),

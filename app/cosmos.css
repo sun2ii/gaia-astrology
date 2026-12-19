@@ -6198,3 +6198,12 @@ a.gh-planet b {
 a.gh-planet:hover {
   background: color-mix(in srgb, var(--pc) 16%, transparent);
 }
+
+/* House cards: a planet's own sign, shown after its name (it can differ from the house's first sign). */
+.gh-in {
+  margin-left: 0.3rem;
+  padding-left: 0.3rem;
+  border-left: 1px solid rgba(255, 255, 255, 0.25);
+  font-size: 1em;
+  color: var(--text);
+}

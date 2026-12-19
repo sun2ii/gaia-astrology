@@ -169,7 +169,7 @@ export function pointPage(id: PointId): PointPage {
         "House",
         asc
           ? "always the start of house 1"
-          : "usually in house 9, 10 or 11 (whole-sign houses)",
+          : "always the start of house 10 (Placidus houses)",
       ],
       ["Needs", "an accurate birth time"],
     ],

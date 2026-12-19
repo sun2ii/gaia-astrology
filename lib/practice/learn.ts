@@ -137,7 +137,7 @@ export function composeLearnPanel(
     heading: "What was measured",
     layer: "astronomy",
     paragraphs: [
-      `${cap(the(point))} was at ${formatZodiacPosition(pos.zodiac, true)} of the tropical zodiac${house ? `, in whole-sign house ${house}` : ""}${pos.retrograde ? ", moving retrograde (apparently backwards, as seen from Earth)" : ""}.`,
+      `${cap(the(point))} was at ${formatZodiacPosition(pos.zodiac, true)} of the tropical zodiac${house ? `, in house ${house}` : ""}${pos.retrograde ? ", moving retrograde (apparently backwards, as seen from Earth)" : ""}.`,
       t.astronomy,
     ],
   });

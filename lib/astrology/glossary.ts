@@ -29,7 +29,7 @@ export const GLOSSARY: Record<string, { term: string; definition: string }> = {
   },
   house: {
     term: "House",
-    definition: "One of 12 areas of life (money, home, career…) counted from your rising sign. A planet's house says where in life its themes tend to show up.",
+    definition: "One of 12 areas of life (money, home, career…), starting at your rising degree. A planet's house says where in life its themes tend to show up. A house is a stretch of sky, not a sign: a planet in it keeps its own sign.",
   },
   aspect: {
     term: "Aspect",

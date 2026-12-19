@@ -9,6 +9,7 @@
  * Nothing here invents a placement: when the birth time is unknown, chapters
  * that need it say so instead of guessing.
  */
+import { houseSpanLabel } from "@/lib/astrology/angles";
 import { BODY_INFO, type SolarSystemBodyId } from "@/lib/astronomy/solarSystem";
 import { getAstrologyState } from "@/lib/astrology/engine";
 import {
@@ -290,14 +291,16 @@ export function buildReading({
         ? `${occupied.length} of the twelve houses hold planets in your chart.`
         : "Houses depend on the exact minute of birth.",
       facts: occupied.map(({ h, bodies }) => ({
-        label: `House ${h.number} · ${h.sign}`,
+        label: `House ${h.number} · ${houseSpanLabel(chart.houses!, h.number)}`,
         value: bodies
           .map((b) => BODY_INFO[b].symbol + " " + name(b))
           .join(", "),
       })),
       explain: [
         "Houses divide the sky by the horizon and the meridian at your birthplace, so they turn once a day. Planets say what, signs say how, houses say where in life.",
-        "Gaia uses whole-sign houses, the oldest system: the sign on the eastern horizon is the first house, the next sign the second, and so on.",
+        chart.houseSystem === "placidus"
+          ? "Gaia uses Placidus houses, the system most chart software draws: the first house begins at your Ascendant and the tenth at your Midheaven, so the houses are unequal and their edges fall inside signs. The sign named beside a house is the sign it begins in."
+          : "Gaia uses whole-sign houses here, the oldest system: the sign on the eastern horizon is the first house, the next sign the second, and so on.",
       ],
       interpretation: occupied
         .slice(0, 5)

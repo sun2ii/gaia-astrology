@@ -1,5 +1,10 @@
 "use client";
 
+import {
+  resolveConventions,
+  type ChartConventions,
+} from "@/lib/astrology/conventions";
+import { CHART_POINTS, POINT_INFO } from "@/lib/astrology/points";
 import { PRACTICE, formatPrice } from "@/lib/practice/config";
 import { defaultSettings } from "@/lib/practice/studio";
 import type { PrivateSettings, VaultData } from "@/lib/practice/types";
@@ -10,6 +15,9 @@ export function StudioSettings({ data }: { data: VaultData }) {
   const s = data.settings;
   const set = (p: Partial<PrivateSettings>) =>
     mutate((v) => ({ ...v, settings: { ...v.settings, ...p } }));
+  const c = resolveConventions(s.chart);
+  const setChart = (p: Partial<ChartConventions>) =>
+    set({ chart: { ...c, ...p } });
   const gcashPlaceholder = /\[YOUR GCASH/.test(s.gcashInstructions);
 
   return (
@@ -127,6 +135,124 @@ export function StudioSettings({ data }: { data: VaultData }) {
           </section>
         </div>
         <div>
+          <section className="st-panel">
+            <h2>Chart conventions</h2>
+            <p className="pr-note">
+              The choices astrologers differ on. They apply to every chart,
+              guide and report in the studio. The public pages keep the
+              defaults.
+            </p>
+            <div className="st-form-grid" style={{ marginTop: "0.75rem" }}>
+              <label className="pr-field">
+                <span>House system</span>
+                <select
+                  className="text-gray-900"
+                  value={c.houseSystem}
+                  onChange={(e) =>
+                    setChart({
+                      houseSystem: e.target.value as ChartConventions["houseSystem"],
+                    })
+                  }
+                >
+                  <option value="placidus">Placidus</option>
+                  <option value="whole-sign">Whole-sign</option>
+                </select>
+              </label>
+              <label className="pr-field">
+                <span>Lunar node</span>
+                <select
+                  className="text-gray-900"
+                  value={c.node}
+                  onChange={(e) =>
+                    setChart({ node: e.target.value as ChartConventions["node"] })
+                  }
+                >
+                  <option value="true">True node</option>
+                  <option value="mean">Mean node</option>
+                </select>
+              </label>
+              <label className="pr-field">
+                <span>
+                  Rulers <small>(Scorpio, Aquarius, Pisces)</small>
+                </span>
+                <select
+                  className="text-gray-900"
+                  value={c.rulers}
+                  onChange={(e) =>
+                    setChart({
+                      rulers: e.target.value as ChartConventions["rulers"],
+                    })
+                  }
+                >
+                  <option value="modern">Modern (Pluto, Uranus, Neptune)</option>
+                  <option value="traditional">
+                    Traditional (Mars, Saturn, Jupiter)
+                  </option>
+                </select>
+              </label>
+              {(
+                [
+                  ["major", "Orb: conjunction, opposition, square, trine"],
+                  ["sextile", "Orb: sextile"],
+                  ["points", "Orb: points and angles"],
+                ] as const
+              ).map(([k, label]) => (
+                <label className="pr-field" key={k}>
+                  <span>
+                    {label} <small>(degrees)</small>
+                  </span>
+                  <input
+                    className="text-gray-900"
+                    type="number"
+                    min={0.5}
+                    max={15}
+                    step={0.5}
+                    value={c.orbs[k]}
+                    onChange={(e) =>
+                      setChart({
+                        orbs: { ...c.orbs, [k]: Number(e.target.value) },
+                      })
+                    }
+                  />
+                </label>
+              ))}
+              <fieldset className="pr-fieldset wide">
+                <legend>Points drawn on the wheel</legend>
+                <div className="st-checks">
+                  {CHART_POINTS.map((id) => (
+                    <label key={id}>
+                      <input
+                        type="checkbox"
+                        checked={c.wheelPoints.includes(id)}
+                        onChange={(e) =>
+                          setChart({
+                            wheelPoints: CHART_POINTS.filter((p) =>
+                              p === id
+                                ? e.target.checked
+                                : c.wheelPoints.includes(p),
+                            ),
+                          })
+                        }
+                      />{" "}
+                      {POINT_INFO[id].symbol} {POINT_INFO[id].name}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            </div>
+            <p className="pr-note">
+              Every point is always listed on the Degrees page, whatever is
+              drawn on the wheel.
+            </p>
+            <button
+              type="button"
+              className="pr-btn small"
+              style={{ marginTop: "0.6rem" }}
+              onClick={() => set({ chart: undefined })}
+            >
+              Reset conventions
+            </button>
+          </section>
           <section className="st-panel">
             <h2>Public (shown on /readings)</h2>
             <p className="pr-note">

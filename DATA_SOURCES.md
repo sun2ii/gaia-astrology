@@ -191,7 +191,21 @@ validated by its author against JPL Horizons) rather than stored. Per body:
   longitude, and the true obliquity (`e_tilt`), with the standard formulae
   (Meeus). Verified by checking that the Ascendant point has altitude 0° in the
   east and the Midheaven point has azimuth exactly 180°/0°.
-- **Houses:** whole-sign only. House 1 = the sign containing the Ascendant.
+- **Houses:** Placidus by default (`DEFAULT_CONVENTIONS` in `lib/astrology/conventions.ts`),
+  cusps verified against Swiss Ephemeris to 0.001°. Whole-sign houses (house 1 =
+  the sign containing the Ascendant) are the fallback inside the polar circles,
+  where Placidus is undefined, and can be requested per chart.
+- **Minor bodies** (Chiron, Ceres, Pallas, Juno, Vesta): heliocentric state
+  vectors every 100 days, 1900 to 2100, from the NASA/JPL Horizons API
+  (`npm run data:minor-bodies` writes `data/minor_bodies.json`). The app carries
+  the nearest state along a two-body orbit; positions are tested to within an
+  arcminute of Horizons' own geocentric apparent longitudes.
+- **Lunar nodes and Lilith:** the true node is the osculating node from the
+  Moon's position and velocity; the mean node and mean lunar apogee (Black Moon
+  Lilith) use the Meeus polynomials plus nutation. All three are tested against
+  Swiss Ephemeris to within one or two arcminutes.
+- **Rulerships and dignities:** traditional and modern rulers; exaltations for
+  the seven traditional planets only (`lib/astrology/rulership.ts`).
 - **Birth charts** are the same engine at the birth instant; the birth time is
   converted from local wall-clock time in a named IANA zone using the
   browser's Intl database. **Transits** are aspects between current and natal

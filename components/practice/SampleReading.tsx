@@ -11,6 +11,7 @@ import {
 } from "react";
 import { BODY_INFO, type SolarSystemBodyId } from "@/lib/astronomy/solarSystem";
 import { getAstrologyState } from "@/lib/astrology/engine";
+import { houseOf } from "@/lib/astrology/angles";
 import { findTransits } from "@/lib/astrology/natal";
 import { SIGN_MEANING } from "@/lib/astrology/interpretations";
 import { ZODIAC_SIGNS, type ZodiacSign } from "@/lib/astrology/types";
@@ -260,8 +261,13 @@ export function SampleReading({
     today.planets.find((p) => p.body === b)!;
   const houseSign = (n: number) =>
     chart.houses?.find((h) => h.number === n)?.sign;
-  const houseOfSign = (z: string) =>
-    chart.houses?.find((h) => h.sign === z)?.number;
+  /** The house a longitude falls in (houses are not signs: a sign can straddle two houses). */
+  const houseAt = (lon: number) =>
+    chart.houses ? houseOf(lon, chart.houses).number : undefined;
+  const birthInHouse = (n: number) =>
+    chart.planets.filter((p) => p.house?.number === n).map((p) => p.body);
+  const todayInHouse = (n: number) =>
+    today.planets.filter((p) => houseAt(p.longitude) === n).map((p) => p.body);
   const birthIn = (z?: string) =>
     z
       ? chart.planets.filter((p) => p.zodiac.sign === z).map((p) => p.body)
@@ -312,7 +318,13 @@ export function SampleReading({
   } else if (hotSign) {
     highlight = {
       ...(hot?.house ? { houses: [hot.house] } : {}),
-      bodies: view === "today" ? todayIn(hotSign) : birthIn(hotSign),
+      bodies: hot?.house
+        ? view === "today"
+          ? todayInHouse(hot.house)
+          : birthInHouse(hot.house)
+        : view === "today"
+          ? todayIn(hotSign)
+          : birthIn(hotSign),
     };
   } else if (hot?.layer) {
     highlight = {};
@@ -320,17 +332,18 @@ export function SampleReading({
 
   /* Which legend rows are lit: the same thing, seen from the legend's side. */
   const litPlanets = new Set<SolarSystemBodyId>(highlight.bodies ?? []);
-  const placed = hot?.transit
-    ? [nowAt(moving!).zodiac.sign, at(touched!).zodiac.sign]
+  const placedAt = hot?.transit
+    ? [nowAt(moving!), at(touched!)]
     : single
-      ? single.map((x) => (singleToday ? nowAt(x) : at(x)).zodiac.sign)
+      ? single.map((x) => (singleToday ? nowAt(x) : at(x)))
       : [];
+  const placed = placedAt.map((p) => p.zodiac.sign);
   const litSigns = new Set<string>(hot?.sign ? [hot.sign] : placed);
   const litHouses = new Set<number>(
     hot?.house
       ? [hot.house]
       : hot?.planets
-        ? placed.flatMap((z) => houseOfSign(z) ?? [])
+        ? placedAt.flatMap((p) => houseAt(p.longitude) ?? [])
         : view === "today"
           ? []
           : (step.highlight.houses ?? []),
@@ -380,7 +393,7 @@ export function SampleReading({
     };
   } else if (single?.length === 1 && singleToday) {
     const p = nowAt(single[0]);
-    const n = houseOfSign(p.zodiac.sign);
+    const n = houseAt(p.longitude);
     const link = links.find((l) => l.from === p.body);
     detail = {
       head: formula(p.body, p.zodiac.sign, n, "Today"),
@@ -406,8 +419,8 @@ export function SampleReading({
         : `${BODY_INFO[a].name} and ${BODY_INFO[b].name}.`,
     };
   } else if (hotSign) {
-    const birthHere = birthIn(hotSign);
-    const todayHere = todayIn(hotSign);
+    const birthHere = hot?.house ? birthInHouse(hot.house) : birthIn(hotSign);
+    const todayHere = hot?.house ? todayInHouse(hot.house) : todayIn(hotSign);
     const who =
       view === "today"
         ? todayHere.length
@@ -423,7 +436,7 @@ export function SampleReading({
               <HouseIcon n={hot.house} /> {`${HOUSE_SHORT[hot.house]} house`}
             </span>
           ),
-          body: `${AREA[hot.house]}. In this chart its sign is ${hotSign}, set by the rising sign. ${who}`,
+          body: `${AREA[hot.house]}. In this chart it begins in ${hotSign}, set by the birth time and place. ${who}`,
         }
       : {
           head: (
@@ -436,7 +449,7 @@ export function SampleReading({
   } else if (hot?.layer === "asc") {
     detail = {
       head: "Rising sign (ASC)",
-      body: `The sign coming up over the horizon at birth: ${chart.angles?.ascendant.sign ?? "unknown"}. It is the left-hand line, and it decides which sign each house gets.`,
+      body: `The sign coming up over the horizon at birth: ${chart.angles?.ascendant.sign ?? "unknown"}. It is the left-hand line, where the first house begins.`,
     };
   } else if (hot?.layer === "planets") {
     detail = {
@@ -603,6 +616,7 @@ export function SampleReading({
           <ChartWheel
             {...natalWheel}
             bodies={view === "today" ? todayBodies : natalWheel.bodies}
+            points={[]}
             aspects={view === "birth" ? natalWheel.aspects : []}
             ringed={view === "today"}
             highlight={highlight}

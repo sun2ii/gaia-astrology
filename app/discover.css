@@ -221,7 +221,7 @@
 }
 
 /* ---------- The sky reveal ---------- */
-.sr {
+.skr {
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
   gap: clamp(1.5rem, 4vw, 4rem);
@@ -229,45 +229,45 @@
   margin: 0;
 }
 @media (max-width: 860px) {
-  .sr {
+  .skr {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-.sr-stage {
+.skr-stage {
   position: relative;
   aspect-ratio: 1;
   max-width: 40rem;
   width: 100%;
   justify-self: center;
 }
-.sr-dome {
+.skr-dome {
   width: 100%;
   height: 100%;
   overflow: visible;
 }
-.sr-bg {
+.skr-bg {
   transition: fill 1.5s ease;
 }
-.sr-day .sr-bg {
+.skr-day .skr-bg {
   filter: brightness(1.35) saturate(0.85);
 }
-.sr-lines {
+.skr-lines {
   fill: none;
   stroke: rgba(185, 166, 255, 0.28);
   stroke-width: 0.5;
   opacity: 0;
   transition: opacity 1.6s ease;
 }
-.sr-star {
+.skr-star {
   fill: #f6f1e6;
 }
-.sr-turn {
+.skr-turn {
   transform-origin: 0 0;
 }
-.sr.is-rewind .sr-turn {
-  animation: sr-turn 4.2s cubic-bezier(0.15, 0.6, 0.2, 1) both;
+.skr.is-rewind .skr-turn {
+  animation: skr-turn 4.2s cubic-bezier(0.15, 0.6, 0.2, 1) both;
 }
-@keyframes sr-turn {
+@keyframes skr-turn {
   from {
     transform: rotate(-540deg) scale(1.08);
     opacity: 0.25;
@@ -279,26 +279,26 @@
     filter: blur(0);
   }
 }
-.sr.is-settle .sr-lines,
-.sr.is-planets .sr-lines,
-.sr.is-horizon .sr-lines,
-.sr.is-words .sr-lines {
+.skr.is-settle .skr-lines,
+.skr.is-planets .skr-lines,
+.skr.is-horizon .skr-lines,
+.skr.is-words .skr-lines {
   opacity: 1;
 }
-.sr-body {
+.skr-body {
   opacity: 0;
   transition: opacity 1.2s ease;
 }
-.sr.is-planets .sr-body,
-.sr.is-horizon .sr-body,
-.sr.is-words .sr-body {
+.skr.is-planets .skr-body,
+.skr.is-horizon .skr-body,
+.skr.is-words .skr-body {
   opacity: 1;
 }
-.sr-body circle {
+.skr-body circle {
   fill: var(--pc);
   filter: drop-shadow(0 0 4px var(--pc));
 }
-.sr-body text {
+.skr-body text {
   font-family: var(--sans);
   font-size: 7.5px;
   text-anchor: middle;
@@ -307,26 +307,26 @@
   stroke: rgba(5, 6, 15, 0.85);
   stroke-width: 2.4px;
 }
-.sr-rim {
+.skr-rim {
   fill: none;
   stroke: rgba(233, 203, 142, 0.15);
   stroke-width: 0.8;
   transition: stroke 1.2s ease;
 }
-.sr-rim.on {
+.skr-rim.on {
   stroke: rgba(233, 203, 142, 0.7);
 }
-.sr-compass text {
+.skr-compass text {
   font-family: var(--mono);
   font-size: 9px;
   text-anchor: middle;
   fill: var(--gold);
   animation: dyb-in 1s ease both;
 }
-.sr-notime .sr-rim.on {
+.skr-notime .skr-rim.on {
   stroke-dasharray: 3 4;
 }
-.sr-year {
+.skr-year {
   position: absolute;
   inset: 0;
   display: grid;
@@ -338,11 +338,11 @@
   pointer-events: none;
   font-variant-numeric: tabular-nums;
 }
-.sr-caption {
+.skr-caption {
   display: grid;
   gap: 1rem;
 }
-.sr-where {
+.skr-where {
   display: flex;
   flex-wrap: wrap;
   gap: 0.3rem 1rem;
@@ -355,7 +355,7 @@
   opacity: 0;
   transition: opacity 1.2s ease;
 }
-.sr-words {
+.skr-words {
   margin: 0;
   font-family: var(--serif);
   font-size: clamp(1.9rem, 4vw, 3rem);
@@ -367,10 +367,10 @@
     opacity 1.6s ease 0.4s,
     transform 1.6s var(--ease) 0.4s;
 }
-.sr-words em {
+.skr-words em {
   color: var(--gold-hi);
 }
-.sr-notes {
+.skr-notes {
   display: grid;
   gap: 0.45rem;
   margin: 0;
@@ -381,22 +381,22 @@
   opacity: 0;
   transition: opacity 1.2s ease 1.2s;
 }
-.sr.is-horizon .sr-where,
-.sr.is-words .sr-where,
-.sr.is-words .sr-words,
-.sr.is-words .sr-notes {
+.skr.is-horizon .skr-where,
+.skr.is-words .skr-where,
+.skr.is-words .skr-words,
+.skr.is-words .skr-notes {
   opacity: 1;
   transform: none;
 }
-.sr-controls {
+.skr-controls {
   display: flex;
   gap: 0.5rem;
 }
 @media (prefers-reduced-motion: reduce) {
-  .sr.is-rewind .sr-turn {
+  .skr.is-rewind .skr-turn {
     animation: none;
   }
-  .sr *,
+  .skr *,
   .dyb-step {
     transition: none !important;
     animation: none !important;

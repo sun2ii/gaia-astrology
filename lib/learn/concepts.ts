@@ -112,7 +112,7 @@ export const CONCEPTS: ConceptEntry[] = [
   {
     slug: "houses",
     title: "Houses",
-    summary: "Twelve areas of life, counted from your Rising sign.",
+    summary: "Twelve areas of life, starting from your Rising degree.",
     sections: [
       {
         heading: "The idea",
@@ -120,14 +120,70 @@ export const CONCEPTS: ConceptEntry[] = [
       },
       {
         heading: "Which system",
-        body: "There are many ways to draw house boundaries (Placidus, Koch, Equal, Whole-sign…). This app uses whole-sign houses — the oldest system: the entire sign containing your Ascendant is house 1, the next sign is house 2, and so on. Simple, and easy to see on the wheel.",
+        body: "There are many ways to draw house boundaries (Placidus, Koch, Equal, Whole-sign…). This app uses Placidus, the system most Western chart software draws. House 1 begins at your Ascendant and house 10 at your Midheaven, and the space between is divided by time: how long each degree takes to climb from the horizon to the top of the sky. That makes the houses unequal, and their edges fall inside signs rather than on sign boundaries, so one sign can be shared by two houses. The 'sign of a house' means the sign its starting edge (cusp) falls in. Near the poles, where some degrees never rise, the app falls back to whole-sign houses: the entire sign containing the Ascendant is house 1, the next sign house 2, and so on.",
+      },
+      {
+        heading: "When the sign and the house disagree",
+        body: "Every planet has two separate addresses. Its sign comes from the zodiac: where it was along the Sun's path, which is the same for everyone born that day. Its house comes from your horizon: which part of your local sky that spot was in, which depends on the minute and place. They are measured from different starting lines, so they do not have to match. Example: house 3 begins at 17° Gemini and runs to 13° Cancer. Mercury at 5° Cancer is inside house 3, but it is still a Cancer Mercury. Read it as two facts: it thinks in a Cancer way (sign), and that shows up in learning and everyday talk (house 3). The sign a house begins in only describes the house itself, and matters most when the house is empty. A planet never takes its house's sign.",
       },
       {
         heading: "Why it needs a birth time",
         body: "Houses hang off the Rising sign, and the Rising sign moves through the whole zodiac every day. Without a birth time the houses can't be placed, which is why the app hides them when you tick 'I don't know my birth time'.",
       },
     ],
-    related: ["rising-sign", "big-three"],
+    related: ["rising-sign", "big-three", "points"],
+  },
+  {
+    slug: "points",
+    title: "Points: the nodes, Lilith, Chiron and the asteroids",
+    summary: "Eight extra markers on the wheel that are not planets.",
+    sections: [
+      {
+        heading: "What they are",
+        body: "The ten planets are the main voices of a chart. Points are quieter markers placed the same way: one spot on the zodiac, so one sign, one degree and one house. On the wheel they are the small gold symbols. Three come from the geometry of the Moon's orbit and are not bodies at all: ☊ the North Node and ☋ the South Node are the two places where the Moon's tilted orbit crosses the Sun's path, and ⚸ Lilith (Black Moon Lilith) is the far point of the Moon's orbit, its apogee. Five are real bodies (physical fact): ⚷ Chiron, a small icy body between Saturn and Uranus with a 50 year orbit, and the four largest bodies of the asteroid belt between Mars and Jupiter, ⚳ Ceres, ⚴ Pallas, ⚵ Juno and ⚶ Vesta.",
+      },
+      {
+        heading: "What the tradition says",
+        body: "North Node: the direction of growth, what you are learning to move toward. South Node: familiar ground, what already comes easily and can be leaned on too much. Lilith: the untamed part, what you will not bend or apologise for. Chiron: the tender spot, and the understanding that comes from tending it. Ceres: how you nurture and what you need to feel looked after. Pallas: strategy and pattern-seeing. Juno: what you need from a lasting partnership. Vesta: devotion, what you keep the flame lit for. The nodes are ancient; the rest are modern additions (the asteroids were found from 1801, Chiron in 1977).",
+      },
+      {
+        heading: "How to use them",
+        body: "Read a point after the planets, not before. It matters most when it sits within a few degrees of a planet or an angle; the Rulers & contacts page lists those under 'Points touching planets'. The app uses a tighter limit for them (4° unless changed in settings) than for planet-to-planet aspects, and leaves them out of the element and flow, blend, friction counts.",
+      },
+      {
+        heading: "How they are calculated",
+        body: "The node can be the 'true' node, taken from the Moon's actual orbit at that instant, or the 'mean' node, its smoothed average; the two differ by up to about 1.7° and astrologers use both, so the studio settings let you choose. The nodes move backwards about 19° a year, so they are not marked retrograde. Lilith here is the mean Black Moon, the most widely used of several Liliths. Chiron and the asteroids come from NASA JPL orbit data and are available for births between 1900 and 2100.",
+      },
+    ],
+    related: ["houses", "aspects", "degree", "rulership"],
+  },
+  {
+    slug: "rulership",
+    title: "Rulers and dignity",
+    summary: "Which planet runs each sign and house, and how well each planet is placed.",
+    sections: [
+      {
+        heading: "The idea",
+        body: "Every sign has a planet that rules it. That one link ties the whole chart together: a house begins in a sign, the sign has a ruler, and that ruler sits somewhere else in the chart. So each house is 'run from' wherever its ruler is. The planet ruling your rising sign is the chart ruler, and its sign and house colour the whole chart.",
+      },
+      {
+        heading: "The rulers",
+        body: "Traditional rulers use the seven visible planets: Aries Mars, Taurus Venus, Gemini Mercury, Cancer the Moon, Leo the Sun, Virgo Mercury, Libra Venus, Scorpio Mars, Sagittarius Jupiter, Capricorn Saturn, Aquarius Saturn, Pisces Jupiter. Modern astrology gives three signs to the planets found by telescope: Scorpio to Pluto, Aquarius to Uranus, Pisces to Neptune. Many astrologers read both. The app shows the one chosen in settings first and the other beside it.",
+      },
+      {
+        heading: "Reading an empty house",
+        body: "A house with no planet in it is not empty of meaning. Find the sign it begins in, find that sign's ruler, and read where the ruler sits. Example: house 7 begins in Scorpio and holds no planets. Scorpio's ruler is Pluto (traditionally Mars). If Pluto is in house 6, partnership matters are steered from daily work and routine.",
+      },
+      {
+        heading: "Intercepted signs",
+        body: "In Placidus the houses are unequal, so a wide house can hold a whole sign that no house begins in. That sign is called intercepted, and it always happens in opposite pairs; elsewhere two houses in a row begin in the same sign. Planets in an intercepted sign are often read as working less visibly, taking longer to find an outlet. Whole-sign houses never have interceptions. The Rulers & contacts page names any in the chart.",
+      },
+      {
+        heading: "Dignity",
+        body: "Dignity describes how well a planet is placed by sign. Domicile: in a sign it rules, where it works easily (Venus in Taurus). Exalted: in its sign of exaltation, where it is honoured (Sun in Aries, Moon in Taurus, Mercury in Virgo, Venus in Pisces, Mars in Capricorn, Jupiter in Cancer, Saturn in Libra). Detriment: in the sign opposite one it rules, where it works against the grain (Venus in Scorpio). Fall: opposite its exaltation, where it has to earn its place (Sun in Libra). Mercury can hold two at once: it both rules and is exalted in Virgo, and is in detriment and fall in Pisces. A planet with none of these is neutral, called peregrine. Dignity is about ease, not good or bad. The app lists exaltations only for the seven traditional planets, because those of Uranus, Neptune and Pluto are not agreed on.",
+      },
+    ],
+    related: ["houses", "points", "zodiac"],
   },
   {
     slug: "retrograde",

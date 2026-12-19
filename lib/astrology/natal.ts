@@ -12,9 +12,11 @@
 import type { SolarSystemBodyId } from "@/lib/astronomy/solarSystem";
 import { getSolarSystemPositions } from "@/lib/astronomy/solarSystem";
 import type { Observer } from "@/lib/astronomy/types";
-import { getChartAngles, houseOf, wholeSignHouses, type ChartAngles, type House } from "./angles";
+import { getChartAngles, getHouses, houseOf, type ChartAngles, type House, type HouseSystem } from "./angles";
 import { MAJOR_ASPECTS, angularSeparation, findAspects } from "./aspects";
 import { placementFromPosition } from "./engine";
+import { getConventions } from "./conventions";
+import { findAngleAspects, findPointAspects, getChartPoints, type AngleAspect, type PointAspect, type PointPlacement } from "./points";
 import type { Aspect, AspectDefinition, AstrologyState, PlanetPlacement } from "./types";
 
 export type BirthData = {
@@ -26,20 +28,34 @@ export type BirthData = {
   timeKnown: boolean;
   /** Optional label, e.g. "Sacramento, CA". */
   placeLabel?: string;
+  /** House system to use; the chart conventions decide when omitted. */
+  houseSystem?: HouseSystem;
 };
 
 export type NatalPlacement = PlanetPlacement & {
-  /** Whole-sign house, when the birth time is known. */
+  /** The house the planet falls in, when the birth time is known. */
+  house?: House;
+};
+
+export type NatalPoint = PointPlacement & {
+  /** The house the point falls in, when the birth time is known. */
   house?: House;
 };
 
 export type NatalChart = {
   birth: BirthData;
   zodiac: "tropical";
-  houseSystem: "whole-sign";
+  /** The system the houses were actually drawn in (Placidus falls back to whole-sign near the poles). */
+  houseSystem: HouseSystem;
   planets: NatalPlacement[];
+  /** The nodes, Lilith, Chiron and the four main asteroids. Not part of the planet aspect or element counts. */
+  points: NatalPoint[];
   /** Aspects between natal planets. */
   aspects: Aspect[];
+  /** Aspects from a point (North Node, Chiron, Pallas) to a planet, tighter orbs. Kept apart from `aspects`. */
+  pointAspects: PointAspect[];
+  /** Aspects from a planet to the Ascendant or Midheaven. Empty without a birth time. */
+  angleAspects: AngleAspect[];
   angles?: ChartAngles;
   houses?: House[];
 };
@@ -48,15 +64,21 @@ export function getNatalChart(birth: BirthData): NatalChart {
   const positions = getSolarSystemPositions(birth.location, birth.instant);
   const base = positions.map(placementFromPosition);
   const angles = birth.timeKnown ? getChartAngles(birth.location, birth.instant) : undefined;
-  const houses = angles ? wholeSignHouses(angles.ascendant) : undefined;
+  const drawn = angles ? getHouses(angles, birth.location.latitude, birth.houseSystem) : undefined;
+  const houses = drawn?.houses;
   const planets: NatalPlacement[] = base.map((p) => (houses ? { ...p, house: houseOf(p.longitude, houses) } : p));
+  const rawPoints = getChartPoints(birth.instant);
+  const points: NatalPoint[] = rawPoints.map((p) => (houses ? { ...p, house: houseOf(p.longitude, houses) } : p));
   // Natal aspects use the same table and finder as the live sky.
   return {
     birth,
     zodiac: "tropical",
-    houseSystem: "whole-sign",
+    houseSystem: drawn?.system ?? birth.houseSystem ?? getConventions().houseSystem,
     planets,
+    points,
     aspects: findAspects(base),
+    pointAspects: findPointAspects(rawPoints, base),
+    angleAspects: angles ? findAngleAspects(angles, base) : [],
     angles,
     houses,
   };

@@ -4810,3 +4810,195 @@ textarea.st-input {
     padding: 0.4rem 0.5rem;
   }
 }
+
+/* Degrees page: planets, points and angles side by side, dense, no scrolling. */
+.dg-table {
+  font-size: 0.8rem;
+}
+.dg-table th,
+.dg-table td {
+  padding: 0.22rem 0.3rem;
+  white-space: nowrap;
+}
+.dg-sym {
+  width: 1.6rem;
+  font-size: 0.95rem;
+  color: var(--gold-hi);
+}
+.dg-deg {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+.dg-table abbr {
+  text-decoration: none;
+  color: var(--muted);
+}
+
+/* Points on the wheel (North Node, Chiron, Pallas): smaller and quieter than the planets. */
+.wheel-point {
+  transition: opacity 200ms ease;
+  outline: none;
+}
+.wheel-point .wheel-glyph {
+  font-size: 12.5px;
+  fill: #c9b98f;
+}
+.wheel-point:is(:hover, :focus-visible) .wheel-glyph {
+  fill: var(--gold-hi);
+}
+.wheel.has-highlight .wheel-point {
+  opacity: 0.22;
+}
+.sr-visual[data-focus] .wheel .wheel-point {
+  opacity: 0.12 !important;
+}
+
+/* Degrees page: aspects from the points to the planets, as dense chips. */
+.dg-asp h3 {
+  margin: 0.6rem 0 0.3rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 500;
+}
+.dg-asp h3 span {
+  text-transform: none;
+  letter-spacing: 0;
+  opacity: 0.8;
+}
+.dg-asp ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dg-asp li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.3rem;
+  padding: 0.2rem 0.4rem;
+  border: 1px solid var(--hair);
+  border-left: 2px solid var(--muted);
+  border-radius: 4px;
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+.dg-asp li.tone-flow {
+  border-left-color: #7fd6a0;
+}
+.dg-asp li.tone-blend {
+  border-left-color: var(--gold);
+}
+.dg-asp li.tone-friction {
+  border-left-color: #e8837a;
+}
+.dg-asp i {
+  font-style: normal;
+  color: var(--muted);
+}
+.dg-asp small {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 0.68rem;
+}
+
+.dg-how {
+  margin: 0 0 0.4rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.dg-how b {
+  color: var(--text);
+  font-weight: 500;
+}
+.dg-how a,
+.dg-group a,
+.wheel-key a,
+.gh-rule a {
+  color: var(--gold-hi);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.dg-table .dg-group th {
+  padding-top: 0.45rem;
+  color: var(--gold);
+  border-bottom-color: rgba(255, 210, 122, 0.3);
+}
+.dg-group a {
+  margin-left: 0.6rem;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.dg-table td.dg-note {
+  white-space: normal;
+  color: var(--muted);
+}
+/* Under a wheel: what the three small gold symbols are. */
+.wheel-key {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.15rem 0.7rem;
+  margin: 0.2rem 0 0;
+  font-size: 0.68rem;
+  color: var(--muted);
+}
+.wheel-key b {
+  color: #c9b98f;
+  font-weight: 400;
+}
+/* Houses page: the one rule needed to read a house card. */
+.gh-rule {
+  margin: 0 0 0.4rem;
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+/* Settings: the wheel-point checkboxes, packed in a dense grid. */
+.st-checks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: 0.2rem 0.6rem;
+  font-size: 0.85rem;
+}
+/* Degrees and Rulers pages. */
+.dg-dig {
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+}
+.dg-dig:is(.domicile, .exalted) {
+  color: #7fd6a0;
+}
+.dg-dig:is(.detriment, .fall) {
+  color: #e8a37a;
+}
+.dg-alt {
+  color: var(--muted);
+}
+.dg-lord {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.5rem;
+  margin: 0 0 0.5rem;
+  padding: 0.35rem 0.6rem;
+  border: 1px solid rgba(255, 210, 122, 0.35);
+  border-radius: 6px;
+  font-size: 0.9rem;
+}
+.dg-lord span {
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.dg-lord small {
+  flex-basis: 100%;
+  color: var(--muted);
+}
+.wheel-point.clickable {
+  cursor: pointer;
+}

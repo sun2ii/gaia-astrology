@@ -1,5 +1,6 @@
 "use client";
 
+import { HOUSE_SYSTEM_LABEL, houseSpanLabel } from "@/lib/astrology/angles";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { BODY_INFO } from "@/lib/astronomy/solarSystem";
@@ -12,6 +13,8 @@ import { buildReading } from "@/lib/practice/reading";
 import { HOUSE_SHORT } from "@/lib/practice/sampleStory";
 import { getAstrologyState } from "@/lib/astrology/engine";
 import { buildGuide } from "@/lib/practice/sessionGuide";
+import { DegreeTable } from "./DegreeTable";
+import { RulerTable } from "./RulerTable";
 import { ChineseCard } from "./GuideExtras";
 import { updateClient } from "@/lib/practice/studio";
 import type { VaultData } from "@/lib/practice/types";
@@ -104,7 +107,7 @@ export function Report({ data, id }: { data: VaultData; id: string }) {
       `BIRTH CHART READING: ${client.name}`,
       `Born ${b.date}${b.timeKnown ? ` at ${b.time}` : " (birth time unknown)"}, ${b.placeLabel} (${b.timeZone})`,
       `${sun.zodiac.sign} Sun, ${moon.certain ? `${moonP.zodiac.sign} Moon` : `${moon.signs[0]} or ${moon.signs[1]} Moon (uncertain)`}${chart.angles ? `, ${chart.angles.ascendant.sign} rising` : ""}`,
-      `Tropical zodiac${chart.houses ? ", whole-sign houses" : ", no houses (birth time unknown)"}. Generated ${generatedAt.toISOString().slice(0, 10)}.`,
+      `Tropical zodiac${chart.houses ? `, ${HOUSE_SYSTEM_LABEL[chart.houseSystem]} houses` : ", no houses (birth time unknown)"}. Generated ${generatedAt.toISOString().slice(0, 10)}.`,
       "",
       "AT A GLANCE",
       ...glanceText(chart),
@@ -128,7 +131,7 @@ export function Report({ data, id }: { data: VaultData; id: string }) {
           .filter((p) => p.house?.number === h.number)
           .map((p) => BODY_INFO[p.body].name);
         lines.push(
-          `- House ${h.number} (${HOUSE_SHORT[h.number]}): ${h.sign}${here.length ? `, holds ${here.join(", ")}` : ", empty"}`,
+          `- House ${h.number} (${HOUSE_SHORT[h.number]}): ${houseSpanLabel(chart.houses, h.number)}${here.length ? `, holds ${here.join(", ")}` : ", empty"}`,
         );
       }
     }
@@ -452,7 +455,8 @@ export function Report({ data, id }: { data: VaultData; id: string }) {
                                 <tr key={h.number}>
                                   <td>House {h.number}</td>
                                   <td>
-                                    {SIGN_GLYPH[h.sign]} {h.sign}
+                                    {SIGN_GLYPH[h.sign]}{" "}
+                                    {houseSpanLabel(chart.houses!, h.number)}
                                   </td>
                                   <td>{HOUSE_MEANING[h.number].theme}</td>
                                 </tr>
@@ -479,6 +483,14 @@ export function Report({ data, id }: { data: VaultData; id: string }) {
                             ))}
                           </tbody>
                         </table>
+                        <h3 className="pr-h3" style={{ marginTop: "1.5rem" }}>
+                          Exact degrees and dignities
+                        </h3>
+                        <DegreeTable chart={chart} />
+                        <h3 className="pr-h3" style={{ marginTop: "1.5rem" }}>
+                          Rulers and contacts
+                        </h3>
+                        <RulerTable chart={chart} />
                       </div>
 
                       {/* Themes */}

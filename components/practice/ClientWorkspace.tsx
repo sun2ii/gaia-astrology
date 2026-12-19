@@ -1,5 +1,6 @@
 "use client";
 
+import { HOUSE_SYSTEM_LABEL } from "@/lib/astrology/angles";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -386,7 +387,7 @@ function ChartSection({
         }
       />
       <p className="pr-note" style={{ textAlign: "center" }}>
-        {phase.name} · whole-sign houses · tropical zodiac
+        {phase.name} · {HOUSE_SYSTEM_LABEL[chart.houseSystem]} houses · tropical zodiac
         {!chart.angles ? " · no Ascendant or houses (birth time unknown)" : ""}
       </p>
       {!moon.certain ? (

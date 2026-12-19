@@ -1,5 +1,6 @@
 "use client";
 
+import { houseRulers } from "@/lib/astrology/rulership";
 import { RefLink } from "@/components/learn/RefLink";
 import { BODY_INFO, type SolarSystemBodyId } from "@/lib/astronomy/solarSystem";
 import type { NatalChart } from "@/lib/astrology/natal";
@@ -267,6 +268,9 @@ export function HouseBrowser({
   );
   const inHere = g.planets.filter((p) => p.house === h.n);
   const w = wheelFromChart(chart);
+  const ruler = chart.houses
+    ? houseRulers(chart.houses, chart.planets).find((r) => r.house === h.n)
+    : undefined;
 
   return (
     <div className="cb">
@@ -336,7 +340,7 @@ export function HouseBrowser({
                 } as React.CSSProperties
               }
             >
-              <span className="cb-k">Sign on it</span>
+              <span className="cb-k">Begins in</span>
               <strong className="cb-el">
                 <RefLink sign={h.sign}>
                   {SIGN_GLYPH[h.sign]} {h.sign}
@@ -346,7 +350,29 @@ export function HouseBrowser({
                 {voice === "you" ? "you" : "they"} handle this area{" "}
                 {SIGN_HOW[h.sign]}
               </small>
+              <small>
+                Runs {h.span}. A planet here keeps its own sign.
+              </small>
             </div>
+            {ruler ? (
+              <div>
+                <span className="cb-k">Ruler</span>
+                <strong>
+                  <RefLink planet={ruler.ruler}>
+                    {BODY_INFO[ruler.ruler].symbol} {BODY_INFO[ruler.ruler].name}
+                  </RefLink>
+                </strong>
+                <small>
+                  rules {h.sign}; it sits in {SIGN_GLYPH[ruler.rulerSign]}{" "}
+                  {ruler.rulerSign}
+                  {ruler.rulerHouse
+                    ? ruler.inOwnHouse
+                      ? ", in this house"
+                      : `, in house ${ruler.rulerHouse}, so this area is steered from there`
+                    : ""}
+                </small>
+              </div>
+            ) : null}
             <div>
               <span className="cb-k">Planets here</span>
               <strong>

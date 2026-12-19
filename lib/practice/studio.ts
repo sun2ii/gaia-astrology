@@ -44,7 +44,7 @@ export function defaultSettings(): PrivateSettings {
       "{practitioner}",
     ].join("\n"),
     reportFooter:
-      "Prepared by Ben Basuni for Gaia. Positions calculated with the astronomy-engine ephemeris (tropical zodiac, whole-sign houses).",
+      "Prepared by Ben Basuni for Gaia. Positions calculated with the astronomy-engine ephemeris (tropical zodiac, Placidus houses).",
   };
 }
 

@@ -13,6 +13,7 @@
     "data:build": "tsx scripts/build-stars.ts",
     "data:notes": "tsx scripts/fetch-star-notes.ts",
     "data:earth": "tsx scripts/build-earth.ts",
+    "data:minor-bodies": "tsx scripts/build-minor-bodies.ts",
     "mobile:build": "GAIA_STATIC=1 next build && npx cap sync",
     "mobile:ios": "GAIA_STATIC=1 next build && npx cap sync ios && npx cap open ios",
     "mobile:android": "GAIA_STATIC=1 next build && npx cap sync android && npx cap open android"

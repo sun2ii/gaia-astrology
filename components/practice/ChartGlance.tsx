@@ -3,6 +3,7 @@
 import { RefLink } from "@/components/learn/RefLink";
 import { useEffect, useState } from "react";
 import { BODY_INFO, type SolarSystemBodyId } from "@/lib/astronomy/solarSystem";
+import { POINT_INFO } from "@/lib/astrology/points";
 import type { NatalChart } from "@/lib/astrology/natal";
 import type { ZodiacSign } from "@/lib/astrology/types";
 import {
@@ -158,6 +159,9 @@ export function ChartGlance({
   const outer = g.planets.filter((p) => !PERSONAL.includes(p.body));
   const max = Math.max(...g.elements.map((e) => e.count), 1);
   const w = wheelFromChart(chart);
+  /** A planet's own sign: in Placidus it can differ from the sign its house begins in. */
+  const signOf = (b: SolarSystemBodyId) =>
+    chart.planets.find((p) => p.body === b)?.zodiac.sign;
   const your = voice === "you" ? "Your" : "Their";
 
   return (
@@ -207,6 +211,18 @@ export function ChartGlance({
               onHoverBody={(b) => setLit(b ? [b] : [])}
               label="Birth chart"
             />
+            {w.points.length ? (
+              <p className="wheel-key">
+                {w.points.map((p) => (
+                  <span key={p.id}>
+                    <b>{POINT_INFO[p.id].symbol}</b> {POINT_INFO[p.id].name}
+                  </span>
+                ))}
+                <a href="/learn/concepts/points" target="_blank" rel="noreferrer">
+                  What are these?
+                </a>
+              </p>
+            ) : null}
           </div>
         ) : null}
         {showEl ? (
@@ -260,6 +276,16 @@ export function ChartGlance({
             <h3>
               {your} houses <span>{g.occupied?.length} of 12 hold planets</span>
             </h3>
+            {g.houses.some((h) => !h.oneSign) ? (
+              <p className="gh-rule">
+                Each card shows where the house runs, start → end. A planet
+                keeps its own sign, shown after its name, even when the house
+                begins in a different one.{" "}
+                <a href="/learn/concepts/houses" target="_blank" rel="noreferrer">
+                  Why?
+                </a>
+              </p>
+            ) : null}
             <ol>
               {g.houses.map((h) => (
                 <li
@@ -275,16 +301,28 @@ export function ChartGlance({
                   onMouseLeave={() => setLit([])}
                   onClick={onPickHouse ? () => onPickHouse(h.n) : undefined}
                   style={onPickHouse ? { cursor: "pointer" } : undefined}
-                  title={`House ${h.n}: ${h.name}, in ${h.sign}`}
+                  title={`House ${h.n}: ${h.name}, ${h.span}`}
                 >
                   <span className="gh-n">
                     <HouseIcon n={h.n} /> {h.n}
                   </span>
                   <span className="gh-name">{h.name}</span>
                   <span className="gh-sign">
-                    <RefLink sign={h.sign}>
-                      {SIGN_GLYPH[h.sign]} {h.sign}
-                    </RefLink>
+                    {h.oneSign ? (
+                      <RefLink sign={h.sign}>
+                        {SIGN_GLYPH[h.sign]} {h.sign}
+                      </RefLink>
+                    ) : (
+                      <>
+                        <RefLink sign={h.sign}>
+                          {SIGN_GLYPH[h.sign]} {h.startDegree}°
+                        </RefLink>
+                        {" → "}
+                        <RefLink sign={h.end.sign}>
+                          {SIGN_GLYPH[h.end.sign]} {h.end.degree}°
+                        </RefLink>
+                      </>
+                    )}
                   </span>
                   <span className="gh-planets">
                     {h.bodies.map((b) => (
@@ -295,10 +333,15 @@ export function ChartGlance({
                         style={
                           { "--pc": `var(--p-${b})` } as React.CSSProperties
                         }
-                        title={`${BODY_INFO[b].name}: ${STANDS_FOR[b]}`}
+                        title={`${BODY_INFO[b].name}${signOf(b) ? ` in ${signOf(b)}` : ""}: ${STANDS_FOR[b]}`}
                       >
                         <b aria-hidden="true">{BODY_INFO[b].symbol}</b>
                         {BODY_INFO[b].name}
+                        {signOf(b) ? (
+                          <small className="gh-in">
+                            {SIGN_GLYPH[signOf(b)!]}
+                          </small>
+                        ) : null}
                       </RefLink>
                     ))}
                   </span>

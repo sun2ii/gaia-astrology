@@ -127,6 +127,16 @@ const CHAPTERS = [
   },
   {
     n: "05",
+    t: "Your degrees",
+    b: "The exact position and dignity of every planet, the nodes, Lilith, Chiron and the asteroids.",
+  },
+  {
+    n: "06",
+    t: "Your rulers",
+    b: "Which planet runs each area of your life, and what sits on your angles.",
+  },
+  {
+    n: "07",
     t: "Your questions",
     b: "Answered together, with a written summary to keep.",
   },

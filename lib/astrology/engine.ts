@@ -12,7 +12,7 @@
  */
 import { getSolarSystemPositions, type BodyPosition } from "@/lib/astronomy/solarSystem";
 import type { Observer } from "@/lib/astronomy/types";
-import { MAJOR_ASPECTS, findAspects } from "./aspects";
+import { findAspects } from "./aspects";
 import type { AspectDefinition, AstrologyState, PlanetPlacement } from "./types";
 import { zodiacPosition } from "./zodiac";
 
@@ -39,7 +39,7 @@ export function astrologyStateFromPositions(
   positions: BodyPosition[],
   observer: Observer,
   date: Date,
-  aspectTable: AspectDefinition[] = MAJOR_ASPECTS,
+  aspectTable?: AspectDefinition[],
 ): AstrologyState {
   const planets = positions.map(placementFromPosition);
   return {

@@ -7,9 +7,10 @@
  * Every later section names the planet it comes from, in the same symbol and colour, so the
  * reader can always find it on this page.
  */
+import { houseSpanLabel } from "@/lib/astrology/angles";
 import type { SolarSystemBodyId } from "@/lib/astronomy/solarSystem";
 import type { NatalChart } from "@/lib/astrology/natal";
-import type { ZodiacSign } from "@/lib/astrology/types";
+import { ZODIAC_SIGNS, type ZodiacSign } from "@/lib/astrology/types";
 import { SIGNS } from "@/lib/learn/signs";
 import { SIGN_MEANING } from "@/lib/astrology/interpretations";
 import { HOUSE_SHORT } from "./sampleStory";
@@ -275,6 +276,14 @@ export type Glance = {
         n: number;
         name: string;
         sign: ZodiacSign;
+        /** The stretch of the zodiac the house covers, e.g. "Gemini 22° to Cancer 17°". */
+        span: string;
+        /** Where the house ends (the next house's cusp). */
+        end: { sign: ZodiacSign; degree: number };
+        /** Whole degrees into `sign` where the house begins. */
+        startDegree: number;
+        /** True when the house is exactly one sign (whole-sign houses). */
+        oneSign: boolean;
         bodies: SolarSystemBodyId[];
       }[]
     | null;
@@ -379,6 +388,16 @@ export function chartGlance(
         n: h.number,
         name: HOUSE_SHORT[h.number],
         sign: h.sign,
+        span: houseSpanLabel(chart.houses!, h.number),
+        end: (() => {
+          const next = chart.houses![h.number % 12].cuspLongitude;
+          return {
+            sign: ZODIAC_SIGNS[Math.floor(next / 30) % 12],
+            degree: Math.floor(next % 30),
+          };
+        })(),
+        startDegree: Math.floor(h.cuspLongitude % 30),
+        oneSign: !houseSpanLabel(chart.houses!, h.number).includes(" to "),
         bodies: planets.filter((p) => p.house === h.number).map((p) => p.body),
       }))
     : null;

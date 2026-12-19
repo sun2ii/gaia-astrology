@@ -1,5 +1,6 @@
 "use client";
 
+import { setConventions } from "@/lib/astrology/conventions";
 import { RefTarget } from "@/components/learn/RefLink";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -30,6 +31,8 @@ export function StudioShell({
   if (v.status === "loading") return <div className="pr st-gate" />;
   if (v.status !== "open" || !v.data)
     return <Gate mode={v.status === "none" ? "create" : "unlock"} />;
+  // The practitioner's chart conventions apply to everything the studio calculates.
+  setConventions(v.data.settings.chart);
   if (bare)
     return (
       <RefTarget.Provider value="_blank">{children(v.data)}</RefTarget.Provider>
